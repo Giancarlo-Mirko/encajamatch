@@ -84,7 +84,8 @@ Los tickets ya redactados están en [backlog.md](backlog.md). En Jira se copia c
 ## 7. Revisión de PR
 
 - El LT revisa cada PR con ayuda de IA y deja un comentario con ✅/❌ por cada criterio de aceptación, más los cambios que pide.
-- **El merge siempre lo aprueba el LT.** Ningún agente aprueba ni hace merge. Los PR del propio LT los aprueba otro integrante, porque GitHub no deja aprobar un PR propio.
+- **Solo el LT aprueba y hace merge**, él mismo o a través de su asistente de IA, que actúa con su cuenta. Los agentes de IA del resto del equipo nunca aprueban ni hacen merge.
+- Los PR del propio LT no llevan aprobación, porque GitHub no deja aprobar un PR propio. Como dueño del repo, el LT hace el merge saltándose esa regla. El CI en verde sigue siendo obligatorio también para él.
 - Para que tu PR pase a la primera: cumple la Definición de Hecho (§6), copia los criterios del ticket en la plantilla y no toques nada fuera del alcance.
 - PR pequeños: idealmente menos de 400 líneas cambiadas (sin contar los archivos generados). El LT revisa en menos de 24 h, y en la semana de cierre, el mismo día.
 
