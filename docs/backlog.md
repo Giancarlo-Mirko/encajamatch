@@ -262,7 +262,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - La service role key no aparece en el JavaScript que recibe el navegador (se comprueba buscando su prefijo en las fuentes de la página).
 
 ### EM-8 · Seed realista y set de evaluación
-**Área:** bd + api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-2 · **Toca:** `supabase/seed.sql`, `api/tests/evaluacion.json`
+**Área:** bd + api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-2 · **Toca:** `supabase/seed.sql`, `api/tests/evaluacion.json`, `supabase/tests/em8_evaluacion_test.sql`
 
 **Objetivo:** Al terminar, hay datos de prueba creíbles para desarrollar y para la demo, y un set de pares marcados a mano para medir si el matching acierta (la medición la hace EM-32).
 
@@ -272,16 +272,18 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 
 **Cómo hacerlo:**
 1. Diséñalos primero en una tabla: 20 estudiantes y 20 ofertas con carreras variadas, ciclos del 4 al 10, las 3 modalidades, horarios distintos y ubicaciones en al menos 5 departamentos (por ejemplo Lima, Arequipa, Cusco, La Libertad y Piura).
-2. Elige 10 pares "estudiante → oferta correcta" que una persona reconocería sin dudar. Agrega 2 o 3 trampas, por ejemplo la misma carrera con un horario incompatible.
+2. Elige 10 pares "estudiante → oferta correcta" que una persona reconocería sin dudar. Cada estudiante del set debe tener **al menos 4 ofertas publicadas que pasen sus filtros duros** ([arquitectura §8.2](arquitectura.md#82-capa-1-filtros-duros-matchingpasa_filtros)). Si no, el top 3 sale perfecto con cualquier embedding y no mide nada. Agrega 2 o 3 trampas que **pasen los filtros** pero encajen peor que la correcta, por ejemplo con un horario que coincide solo en parte o con una habilidad obligatoria que falta. Una trampa que no pasa los filtros no prueba nada, porque se descarta antes del puntaje.
 3. Pásalo a `supabase/seed.sql` con **UUID fijos**, para poder referenciarlos. Cada estudiante necesita su usuario en `auth.users` (como en EM-2). La IA puede redactar presentaciones y CV realistas pero ficticios. `cv_texto` se siembra directo, sin PDF.
 4. Crea `api/tests/evaluacion.json` con el formato `[{"estudiante_id": "...", "oferta_id": "...", "por_que": "..."}]`.
 5. Agrega `api/tests/test_evaluacion.py`: comprueba que `evaluacion.json` tiene 10 pares y que cada UUID aparece en `supabase/seed.sql`. Así el set no se rompe si alguien cambia el seed.
-6. Comprueba que `supabase db reset` y `npm run e2e` siguen en verde, y documenta los usuarios de prueba en el README.
+6. Agrega `supabase/tests/em8_evaluacion_test.sql` (pgTAP). Para cada `estudiante_id` del set, cuenta las ofertas publicadas que pasan los filtros de §8.2 (tipo, modalidad, bloques comunes, horas, ciclo, carrera y departamento si no es remota). El test falla si alguno tiene menos de 4.
+7. Comprueba que `supabase db reset`, `npx supabase test db` y `npm run e2e` siguen en verde, y documenta los usuarios de prueba en el README.
 
 **Criterios:**
 - `supabase db reset` carga el seed sin errores y no rompe los tests de Playwright.
 - Ningún dato pertenece a personas reales.
 - `evaluacion.json` tiene 10 pares, cada uno con su porqué, y un test comprueba que sus UUID existen en el seed.
+- Cada estudiante del set tiene al menos 4 ofertas publicadas que pasan sus filtros duros (lo comprueba el test pgTAP), y las trampas también los pasan.
 
 ---
 
