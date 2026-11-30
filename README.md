@@ -18,7 +18,7 @@ Grupo 11 · Curso de Desarrollo de Software con IA · Jira: `EM` · Del 30 nov a
 | [docs/diseno.md](docs/diseno.md) | Guía visual: colores, fuente, logo y patrones de pantalla |
 | [AGENTS.md](AGENTS.md) | Reglas que siguen los agentes de IA en este repo |
 
-**¿Eres nuevo en el equipo?** Lee primero `vision.md`, después `flujo-de-trabajo.md` y, cuando tomes un ticket, su sección en el [backlog](docs/backlog.md).
+**¿Eres nuevo en el equipo?** Sigue el [Primer día](#primer-día), lee `vision.md` y `flujo-de-trabajo.md` y, cuando tomes un ticket, su sección en el [backlog](docs/backlog.md).
 
 ## Stack
 
@@ -37,24 +37,106 @@ Next.js · Flask · Supabase (Postgres, Auth, Storage y pgvector) · OpenAI (emb
 >
 > Los tickets se asignan en la planificación de cada sprint.
 
-## Desarrollo local
+## Primer día
 
-Funciona desde que EM-2, EM-4 y EM-5 están en `develop`. Requisitos: Node LTS, Python 3.12, Docker Desktop, Supabase CLI y Vercel CLI. En Windows, Supabase CLI se instala con Scoop: `scoop bucket add supabase https://github.com/supabase/scoop-bucket.git` y después `scoop install supabase`.
+Sigue estos pasos en orden. Toman unos 30 minutos, y casi todo es esperar descargas.
+
+### 1. Instala las herramientas
+
+| Herramienta | Versión | Nota |
+|-------------|---------|------|
+| Git | La última | |
+| Node.js | 24 (LTS) | |
+| Python | 3.12 | Es la que usan Vercel y el CI. Otra 3.x reciente suele funcionar, pero si algo falla, usa 3.12 |
+| Docker Desktop | La última | Necesita 8 GB de RAM o más. Sin Docker no hay base de datos local (ver [Si no puedes usar Docker](#si-no-puedes-usar-docker)) |
+| Un agente de IA de terminal | Claude Code, Gemini CLI u otro | Lee `AGENTS.md` por su cuenta |
+
+No hace falta instalar la CLI de Supabase: se usa con `npx supabase …`. Tampoco necesitas cuentas de Vercel, Supabase ni OpenAI.
+
+### 2. Clona el repo y configura tu identidad
 
 ```bash
-supabase start && supabase db reset                                     # base de datos local + seed
-cd api && pip install -r requirements.txt && flask --app app run --port 5328
-cd web && npm install && npm run dev                                    # http://localhost:3000
-cd web && npx playwright test                                           # pruebas E2E en móvil y escritorio
+git clone https://github.com/Giancarlo-Mirko/encajamatch.git
+cd encajamatch
+git config user.name "Tu Nombre"
+git config user.email "el-correo-de-tu-cuenta-de-github@ejemplo.com"
 ```
 
-El detalle está en [arquitectura §10.2](docs/arquitectura.md#102-desarrollo-local).
+Usa el correo de tu cuenta de GitHub. Así tus commits salen a tu nombre y Vercel puede desplegar tus PR.
 
-- **Sin instalar la CLI de Supabase:** usa `npx supabase start` en lugar de `supabase start`.
-- **Si tu PC tiene poca RAM:** `npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor` levanta solo lo necesario.
-- **Tests de la base de datos:** `npx supabase test db`.
+### 3. Levanta la base de datos local
 
-**Usuarios de prueba** (solo en local; contraseña `Prueba123!`):
+```bash
+npx supabase start     # la primera vez descarga las imágenes: unos minutos
+npx supabase status    # muestra API_URL, ANON_KEY y SERVICE_ROLE_KEY
+```
+
+Esto crea todas las tablas y carga los [usuarios de prueba](#usuarios-de-prueba).
+
+### 4. Configura y levanta la web
+
+```bash
+cd web
+cp .env.example .env.local    # en PowerShell: copy .env.example .env.local
+```
+
+En `web/.env.local`, pega en `NEXT_PUBLIC_SUPABASE_ANON_KEY` el valor de `ANON_KEY`, y deja `NEXT_PUBLIC_USE_MOCKS=true`.
+
+```bash
+npm install
+npm run dev    # http://localhost:3000  ·  componentes compartidos: http://localhost:3000/patrones
+```
+
+### 5. Configura y levanta la API (solo si tu ticket toca `api/`)
+
+```bash
+cd api
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env            # en PowerShell: copy .env.example .env
+```
+
+En `api/.env`, pega en `SUPABASE_SERVICE_ROLE_KEY` el valor de `SERVICE_ROLE_KEY`, y deja `IA_MODO=fake` (así no hay llamadas a OpenAI ni costo).
+
+```bash
+pytest                                # tests de la API
+flask --app app run --port 5328       # http://127.0.0.1:5328/api/health
+```
+
+### 6. Comprueba que todo funciona
+
+```bash
+npx supabase test db                       # desde la raíz: pruebas de la base de datos
+cd web && npx playwright install chromium  # solo la primera vez
+npm run e2e                                # pruebas E2E en móvil y escritorio
+```
+
+Si todo pasa en verde, ya puedes trabajar.
+
+### 7. Tu primer ticket
+
+1. En Jira, toma el ticket que te asignaron y pásalo a **En curso**.
+2. Crea tu rama desde `develop`:
+   ```bash
+   git switch develop && git pull
+   git switch -c feature/EM-9-registro
+   ```
+3. Pídele a tu agente: *"Implementa EM-9 según docs/backlog.md y respeta AGENTS.md"*. Lee y entiende todo lo que genera antes de subirlo.
+4. Antes del PR, todo en verde: `npm run lint`, `npx tsc --noEmit` y `npm run e2e` (o `pytest` si tocaste la API).
+5. Abre el PR **hacia `develop`**, con `gh pr create --base develop` o desde la web de GitHub. Completa la plantilla y pasa el ticket a **En revisión**.
+6. Vercel publica un preview de tu PR y el CI corre todas las pruebas. El LT revisa y hace el merge.
+
+> **Nunca hagas push directo a `develop` ni a `main`.** Todo entra por PR. Los detalles están en [flujo-de-trabajo.md](docs/flujo-de-trabajo.md).
+
+### Si no puedes usar Docker
+
+- Con poca RAM, levanta solo lo necesario: `npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor`.
+- Si aun así no arranca, avísale al LT. Puedes avanzar la parte visual con `NEXT_PUBLIC_USE_MOCKS=true`, y el CI corre las pruebas con Supabase en cada PR.
+
+### Usuarios de prueba
+
+Solo existen en la base local, y todos usan la contraseña `Prueba123!`:
 
 | Correo | Rol |
 |--------|-----|
