@@ -11,6 +11,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 - **Área:** `plataforma` (repo, CI y despliegue) · `bd` (Supabase) · `web` (Next.js) · `api` (Flask). En Jira va como etiqueta y sirve para asignar.
 - **Prioridad:** **Debe** (sin esto no hay demo) · **Debería** (si falta tiempo, tiene una alternativa).
 - **Responsable:** se asigna en la planificación de cada sprint, no por adelantado.
+- **Dependencias:** cada ticket depende solo de tickets ya terminados o del que va justo antes en su cadena. **Ningún criterio espera a un ticket posterior**, así que un ticket se cierra apenas cumple sus criterios. Hay dos cadenas que se hacen en orden: la de IA (**EM-17 → EM-16 → EM-18 → EM-19 → EM-32**, pensada para una sola persona) y **EM-14 → EM-22**. Todo lo demás es independiente.
 - **Tests:** todo ticket de `web` trae sus tests de Playwright y todo ticket de `api` trae sus tests de pytest ([Definición de Hecho](flujo-de-trabajo.md#6-definición-de-listo-y-definición-de-hecho)). Por eso no se repite en cada ticket.
 - **Objetivo y Cómo hacerlo:** cada ticket dice qué debe existir al terminar y trae pasos sugeridos. Si encuentras una forma más simple que cumple los criterios, úsala y explícalo en el PR.
 - **Sin subtareas en Jira:** los pasos de "Cómo hacerlo" son la lista de control del ticket.
@@ -22,7 +23,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25 y EM-32 |
 
 ### Día a día
 
@@ -30,11 +31,11 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 |-----|------------------------------|
 | **Lun 30 nov** | EM-1 a mediodía (desbloquea a todos). Empiezan en paralelo EM-2, EM-3, EM-4 y EM-5 |
 | **Mar 1 dic** | EM-2, EM-3, EM-4 y EM-5. **La Fundación no se negocia: tiene que estar hoy** |
-| **Mié 2 dic** | EM-6, EM-7 y EM-8. Empiezan EM-9 a EM-13 y EM-16 |
-| **Jue 3 dic** | EM-9 a EM-13, EM-16 y EM-17 → `release/0.1` → `main`. Revisión y retro |
-| **Vie 4 – lun 7 dic** | Planificación del Sprint 2. EM-18, EM-19, EM-14, EM-15, EM-22 y EM-23 |
-| **Mar 8 dic** | EM-20, EM-21, EM-24 y EM-25 |
-| **Mié 9 dic** | **18:00, congelamiento** → `release/1.0`. Solo se aceptan correcciones. Se corre el set de evaluación (EM-8) y se ensaya la demo |
+| **Mié 2 dic** | EM-17 (empieza la cadena de IA). El equipo toma EM-8 y EM-9 a EM-13 |
+| **Jue 3 dic** | EM-16, y lo que quede de EM-8 a EM-13 → `release/0.1` → `main`. Revisión y retro |
+| **Vie 4 – lun 7 dic** | Planificación del Sprint 2. EM-18 → EM-19 (cadena de IA). EM-14, EM-15, EM-23 y EM-24 |
+| **Mar 8 dic** | EM-32 (IA real y medición). EM-20, EM-21, EM-22 (después de EM-14) y EM-25 |
+| **Mié 9 dic** | **18:00, congelamiento** → `release/1.0`. Solo se aceptan correcciones. Se ensaya la demo con el resultado de EM-32 |
 | **Jue 10 dic** | `release/1.0` → `main` (v1.0.0). **Demo** |
 
 Lo que no llegue al cierre del Sprint 1 pasa al inicio del Sprint 2. Desde el miércoles 9 a las 18:00 no entra nada nuevo.
@@ -43,16 +44,13 @@ Lo que no llegue al cierre del Sprint 1 pasa al inicio del Sprint 2. Desde el mi
 
 ```mermaid
 flowchart LR
-  E1["EM-1 repo"] --> E2["EM-2 BD"] & E3["EM-3 contrato"] & E4["EM-4 base web"] & E5["EM-5 base api"]
-  E2 & E3 & E4 --> E6["EM-6 Playwright"]
-  E4 & E5 --> E7["EM-7 deploy"]
-  E2 --> E8["EM-8 seed + set"]
-  E2 & E4 --> WEB["EM-9 … 15 · EM-22 … 25"]
-  E3 & E5 --> IA["EM-16 … 19"]
-  E3 & E4 --> VISTAS["EM-20 · EM-21 (con mocks)"]
+  F["Fundación: EM-1 a EM-7 ✓"] --> E8["EM-8 seed + set"] & WEB["Independientes: EM-9 … 13 · EM-15 · EM-20 · EM-21 · EM-23 … 25"] & E14["EM-14 detalle"] & E17["EM-17 embeddings"]
+  E14 --> E22["EM-22 postular"]
+  E17 --> E16["EM-16 CV"] --> E18["EM-18 puntaje"] --> E19["EM-19 explicación"] --> E32["EM-32 IA real y medición"]
+  E8 --> E32
 ```
 
-Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa es la prueba visible de que las tareas son independientes.
+Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos cadenas, que se hacen en orden. Ningún ticket queda a la espera de uno posterior para cerrarse.
 
 ## Épicas
 
@@ -61,7 +59,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 | E0 · Fundación | EM-1 a EM-8 |
 | E1 · Usuarios | EM-9 a EM-12 |
 | E2 · Ofertas | EM-13 a EM-15 |
-| E3 · Matching | EM-16 a EM-21 |
+| E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
 | E5 · Plataforma | EM-24, EM-25 |
 
@@ -266,24 +264,24 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 ### EM-8 · Seed realista y set de evaluación
 **Área:** bd + api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-2 · **Toca:** `supabase/seed.sql`, `api/tests/evaluacion.json`
 
-**Objetivo:** Al terminar, hay datos de prueba creíbles para desarrollar y para la demo, y una forma objetiva de medir si el matching acierta.
+**Objetivo:** Al terminar, hay datos de prueba creíbles para desarrollar y para la demo, y un set de pares marcados a mano para medir si el matching acierta (la medición la hace EM-32).
 
 **Historia:** Como equipo, queremos datos de prueba creíbles y un set que mida el matching, para demostrar con números que funciona.
 
-**Incluye:** unos 20 estudiantes y unas 20 ofertas **ficticios** y variados (carreras, modalidades, horarios y ubicaciones en al menos 5 departamentos), con los usuarios de prueba documentados en el README. También `evaluacion.json`: 10 estudiantes con su oferta correcta marcada a mano y el porqué, más un script que mide el top 3.
+**Incluye:** unos 20 estudiantes y unas 20 ofertas **ficticios** y variados (carreras, modalidades, horarios y ubicaciones en al menos 5 departamentos), con los usuarios de prueba documentados en el README. También `evaluacion.json`: 10 estudiantes con su oferta correcta marcada a mano y el porqué. El script que mide el top 3 y la calibración son de EM-32.
 
 **Cómo hacerlo:**
 1. Diséñalos primero en una tabla: 20 estudiantes y 20 ofertas con carreras variadas, ciclos del 4 al 10, las 3 modalidades, horarios distintos y ubicaciones en al menos 5 departamentos (por ejemplo Lima, Arequipa, Cusco, La Libertad y Piura).
 2. Elige 10 pares "estudiante → oferta correcta" que una persona reconocería sin dudar. Agrega 2 o 3 trampas, por ejemplo la misma carrera con un horario incompatible.
 3. Pásalo a `supabase/seed.sql` con **UUID fijos**, para poder referenciarlos. Cada estudiante necesita su usuario en `auth.users` (como en EM-2). La IA puede redactar presentaciones y CV realistas pero ficticios. `cv_texto` se siembra directo, sin PDF.
 4. Crea `api/tests/evaluacion.json` con el formato `[{"estudiante_id": "...", "oferta_id": "...", "por_que": "..."}]`.
-5. Crea `api/evaluar.py`: para cada par, corre el matching y cuenta si la oferta correcta queda en el top 3; al final imprime "k de 10 en top 3". Se ejecuta cuando EM-17 y EM-18 estén en `develop`, después de `flask --app app regenerar-embeddings`.
+5. Agrega `api/tests/test_evaluacion.py`: comprueba que `evaluacion.json` tiene 10 pares y que cada UUID aparece en `supabase/seed.sql`. Así el set no se rompe si alguien cambia el seed.
 6. Comprueba que `supabase db reset` y `npm run e2e` siguen en verde, y documenta los usuarios de prueba en el README.
 
 **Criterios:**
 - `supabase db reset` carga el seed sin errores y no rompe los tests de Playwright.
 - Ningún dato pertenece a personas reales.
-- Cuando EM-18 está en `develop`, el script imprime "k de 10 en top 3". Ese resultado se reporta en la demo (objetivo O3).
+- `evaluacion.json` tiene 10 pares, cada uno con su porqué, y un test comprueba que sus UUID existen en el seed.
 
 ---
 
@@ -482,19 +480,19 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 ## E3 · Matching
 
 ### EM-16 · Extracción de texto del CV
-**Área:** api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-3, EM-5 · **Toca:** `api/cv.py`, `api/app.py`
+**Área:** api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-17 (va justo antes en la cadena de IA) · **Toca:** `api/cv.py`, `api/app.py`
 
 **Objetivo:** Al terminar, del PDF del estudiante sale texto limpio y utilizable, o un error claro si es una imagen escaneada.
 
 **Historia:** Como sistema, quiero el texto del CV, para incluir la experiencia del estudiante en su embedding.
 
-**Incluye:** `cv.extraer_texto(bytes)` con pypdf (limpieza básica y truncado) y `POST /api/cv/procesar`, que descarga el CV de Storage, guarda `cv_texto` y `embedding_estado`, y regenera el embedding cuando EM-17 ya está en `develop`.
+**Incluye:** `cv.extraer_texto(bytes)` con pypdf (limpieza básica y truncado) y `POST /api/cv/procesar`, que descarga el CV de Storage, guarda `cv_texto` y `embedding_estado`, y regenera el embedding con `regenerar_estudiante(id)` de EM-17.
 
 **Cómo hacerlo:**
 1. `cv.py`: `extraer_texto(pdf_bytes)` con `pypdf.PdfReader(io.BytesIO(pdf_bytes))`. Une el texto de las páginas, normaliza los espacios y lo trunca a 20 000 caracteres. Si quedan menos de 100 caracteres, lanza `CvSinTexto`.
 2. `POST /api/cv/procesar` con `@requiere_usuario("estudiante")`: lee el `cv_path` del estudiante, descarga el PDF con `supabase.storage.from_("cvs").download(cv_path)`, extrae el texto y guarda `cv_texto`.
 3. Si ocurre `CvSinTexto`, pon `embedding_estado = 'error'` y responde 422 con el mensaje del contrato.
-4. Cuando EM-17 esté en `develop`, termina llamando a `regenerar_estudiante(id)`. Mientras tanto, deja `embedding_estado = 'pendiente'`.
+4. Termina llamando a `regenerar_estudiante(id)` (EM-17), que deja `embedding_estado = 'listo'`.
 5. Fixtures: `api/tests/fixtures/cv_texto.pdf` (genéralo con texto ficticio) y `cv_imagen.pdf` (solo una imagen).
 6. Tests: `extraer_texto` con los dos PDF, el endpoint con Supabase simulado y el 403 cuando llama una organización.
 
@@ -532,7 +530,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Con `IA_MODO=fake` todo funciona sin clave de OpenAI.
 
 ### EM-18 · Filtros duros y puntaje
-**Área:** api + bd · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-3, EM-5 (usa el seed) · **Toca:** `api/matching.py`, `api/app.py`, una migración nueva
+**Área:** api + bd · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-16 (cadena de IA; usa los embeddings de EM-17) · **Toca:** `api/matching.py`, `api/app.py`, una migración nueva
 
 **Objetivo:** Al terminar, el sistema ordena ofertas y candidatos por compatibilidad real, con reglas transparentes y probadas.
 
@@ -549,7 +547,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 3. `GET /api/match/estudiante`: lee al estudiante, llama a la RPC, trae los datos de las ofertas candidatas en una sola consulta (`in_`), filtra, puntúa, ordena y corta en `limite`. Responde con `explicacion: null`.
 4. `GET /api/match/ofertas/<id>`: el mismo proceso al revés, después de verificar que la organización es dueña de la oferta.
 5. Tests sin base de datos: un caso por criterio con diccionarios de ejemplo, y `math.isclose(sum(PESOS.values()), 1)`.
-6. Genera los embeddings del seed, corre `api/evaluar.py` (EM-8) y anota el resultado en el PR. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX`.
+6. Genera los embeddings del seed (`flask --app app regenerar-embeddings`, en modo fake) y prueba los dos endpoints contra Supabase local. La medición con IA real y la calibración de `SIM_MIN` y `SIM_MAX` son de EM-32.
 
 **Criterios:**
 - Dado un estudiante que solo acepta remoto, entonces una oferta presencial no aparece.
@@ -562,7 +560,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Todos los casos anteriores son tests unitarios que corren sin base de datos ni red.
 
 ### EM-19 · Explicación con LLM
-**Área:** api · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-5 (se integra al endpoint cuando EM-18 está en `develop`) · **Toca:** `api/ia.py`, `api/prompts/`
+**Área:** api · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-18 (integra la explicación en sus endpoints) · **Toca:** `api/ia.py`, `api/prompts/`
 
 **Objetivo:** Al terminar, cada recomendación del top 5 trae 2 o 3 líneas, fieles a los datos, que explican por qué encaja.
 
@@ -631,12 +629,36 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Un candidato que no postuló no muestra su CV ni datos de contacto.
 - Se puede usar a 360 px.
 
+### EM-32 · Activar la IA real y medir el matching
+**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, variables de Vercel
+
+**Objetivo:** Al terminar, la app desplegada usa la IA real (embeddings y explicaciones de OpenAI) y sabemos con un número qué tan bien acierta el matching.
+
+**Historia:** Como equipo, queremos encender la IA real y medir su acierto, para demostrar en la demo que el matching funciona (objetivo O3).
+
+**Incluye:** el script `api/evaluar.py`, la calibración de `SIM_MIN` y `SIM_MAX`, la clave de OpenAI con límite de gasto en Vercel, `IA_MODO=real`, `LLM_MODEL`, `NEXT_PUBLIC_USE_MOCKS=false` y los embeddings del entorno remoto.
+**No incluye:** cambios en la lógica del matching (EM-18) ni en el prompt (EM-19), salvo la calibración.
+
+**Cómo hacerlo:**
+1. El LT crea una clave de OpenAI con límite de gasto (por ejemplo, US$ 5) y la carga en Vercel (Production y Preview) como *sensitive*, junto con `IA_MODO=real` y `LLM_MODEL`. Para trabajar en local, quien tome el ticket recibe una clave de desarrollo aparte ([arquitectura §6.3](arquitectura.md#63-secretos)).
+2. `api/evaluar.py`: para cada par de `api/tests/evaluacion.json` (EM-8), corre el matching contra Supabase local con el seed y cuenta si la oferta correcta queda en el top 3. Al final imprime "k de 10 en top 3".
+3. Con `IA_MODO=real` en local, ejecuta `flask --app app regenerar-embeddings` y `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir.
+4. En Vercel, cambia `NEXT_PUBLIC_USE_MOCKS` a `false`. El LT genera los embeddings del remoto ejecutando el comando con las variables del remoto.
+5. Prueba en el preview el flujo completo: perfil → recomendaciones con explicación.
+6. Anota en el PR el resultado, el costo de OpenAI hasta ese momento y los valores de calibración.
+
+**Criterios:**
+- `python evaluar.py` imprime "k de 10 en top 3" con k ≥ 8 (objetivo O3). Si no se llega, el PR explica por qué y qué se ajustó.
+- En el preview, un estudiante con el perfil completo ve recomendaciones reales con explicación, sin mocks.
+- La clave de OpenAI solo existe en Vercel (como *sensitive*) y tiene límite de gasto. No aparece en el repo ni en el JavaScript del navegador.
+- El costo total de OpenAI hasta aquí es menor a US$ 5 (objetivo O5).
+
 ---
 
 ## E4 · Postulaciones
 
 ### EM-22 · Postular a una oferta
-**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-2, EM-4 · **Toca:** `web/src/app/(publico)/ofertas/[id]/`, `web/src/app/estudiante/postulaciones/`
+**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-14 (conecta su botón "Postular") · **Toca:** `web/src/app/(publico)/ofertas/[id]/`, `web/src/app/estudiante/postulaciones/`
 
 **Objetivo:** Al terminar, postular toma un solo toque y el estudiante siempre sabe en qué estado está cada postulación.
 
