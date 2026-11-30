@@ -25,6 +25,10 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Contrato de la API (OpenAPI)
+        if: hashFiles('docs/api/openapi.yaml') != ''
+        working-directory: .
+        run: npx --yes @redocly/cli@2.84.0 lint docs/api/openapi.yaml
       - uses: actions/setup-node@v4
         if: hashFiles('web/package.json') != ''
         with:
@@ -77,3 +81,16 @@ jobs:
       - name: Tests de la base de datos (pgTAP)
         if: hashFiles('supabase/config.jsonc') != ''
         run: supabase test db
+      - name: Tipos de TypeScript al día con las migraciones
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: |
+          supabase gen types typescript > web/src/types/supabase.ts
+          if [ -n "$(git status --porcelain web/src/types/supabase.ts)" ]; then
+            echo "::error::web/src/types/supabase.ts no coincide con las migraciones. Descarga el artefacto 'tipos-supabase' de esta corrida y súbelo en tu PR (o ejecuta: cd web && npm run tipos)."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tipos-supabase
+          path: web/src/types/supabase.ts

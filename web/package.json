@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "tipos": "cd .. && npx supabase gen types typescript > web/src/types/supabase.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

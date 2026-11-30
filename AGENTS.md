@@ -54,7 +54,7 @@ Reglas para cualquier agente de IA (Claude Code, Gemini CLI, Codex…) que traba
 ```bash
 supabase start && supabase db reset          # BD local + seed
 supabase migration new em<n>_<desc>          # nueva migración
-supabase gen types typescript --local > web/src/types/supabase.ts
+cd web && npm run tipos                       # tipos de la BD (requiere supabase start)
 
 cd api && flask --app app run --port 5328    # API local
 cd api && pytest                             # tests de la API

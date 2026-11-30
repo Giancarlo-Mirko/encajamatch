@@ -131,14 +131,14 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 **Historia:** Como equipo, queremos el contrato de Flask definido y simulado, para que el front y el back avancen en paralelo.
 
-**Incluye:** `openapi.yaml` con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) (cuerpo, respuestas con ejemplos, errores y la regla de autorización de cada uno). También `api.ts` con funciones tipadas que envían el JWT y que, con `NEXT_PUBLIC_USE_MOCKS=true`, devuelven los ejemplos del contrato. Los ejemplos viven en `web/src/lib/mocks.ts` y los reutilizan los tests de Playwright (EM-6). Además, la generación de tipos: `supabase gen types typescript --local > web/src/types/supabase.ts`.
+**Incluye:** `openapi.yaml` con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) (cuerpo, respuestas con ejemplos, errores y la regla de autorización de cada uno). También `api.ts` con funciones tipadas que envían el JWT y que, con `NEXT_PUBLIC_USE_MOCKS=true`, devuelven los ejemplos del contrato. Los ejemplos viven en `web/src/lib/mocks.ts` y los reutilizan los tests de Playwright (EM-6). Además, la generación de tipos con `npm run tipos` (en `web/`), y un paso del CI que falla si `web/src/types/supabase.ts` no coincide con las migraciones.
 
 **Cómo hacerlo:**
 1. Escribe `docs/api/openapi.yaml` (OpenAPI 3.1) con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) y autenticación `bearer`. En cada uno: el cuerpo, la respuesta 200 con `example`, los errores con el esquema `{"error": string}` y, en `description`, quién puede llamarlo.
 2. Valida con `npx @redocly/cli lint docs/api/openapi.yaml` y abre un primer PR solo con el contrato, para desbloquear a Flask cuanto antes.
 3. Cuando EM-4 esté en `develop`: `web/src/lib/mocks.ts` con los ejemplos del contrato, y `web/src/lib/api.ts` con una función por endpoint (`procesarCv`, `regenerarEmbeddingEstudiante`, `regenerarEmbeddingOferta`, `recomendaciones`, `candidatos`) y sus tipos escritos a mano.
 4. Cada función obtiene el token con `supabase.auth.getSession()` y llama a `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/...` con `Authorization: Bearer`. Si la respuesta no es 2xx, lanza un error con el texto de `{error}`. Con `NEXT_PUBLIC_USE_MOCKS=true`, devuelve el mock sin llamar a la red.
-5. Agrega en `web/package.json` el script `"tipos": "cd .. && supabase gen types typescript --local > web/src/types/supabase.ts"`.
+5. Agrega en `web/package.json` el script `"tipos": "cd .. && npx supabase gen types typescript > web/src/types/supabase.ts"` (en la CLI 3.x, `gen types` apunta a la base local por defecto).
 6. Avisa en el chat del equipo que, desde ahora, cualquier cambio del contrato va en un PR propio.
 
 **Criterios:**
