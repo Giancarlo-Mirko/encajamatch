@@ -113,7 +113,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 6. `supabase migration new em2_catalogos`: unas 40 carreras y 60 habilidades (slugs en minúsculas, con guiones) y los ~1 890 distritos de `ubigeos`, con la columna `busqueda` en minúsculas y sin tildes ("ancon" tiene que encontrar Ancón). Usa la lista UBIGEO **del INEI**, no la de RENIEC, porque sus códigos son distintos. Genera los `insert` con un script.
 7. `supabase/seed.sql`: los usuarios de prueba, insertados en `auth.users` y `auth.identities` con una contraseña conocida (`crypt('...', gen_salt('bf'))`), y 5 ofertas. El admin se crea como usuario normal y después se hace `update perfiles set rol = 'admin'`, igual que en producción. Anota los correos y la contraseña en el README.
 8. Escribe los criterios como tests de pgTAP en `supabase/tests/` y córrelos con `supabase test db`.
-9. Después del merge (lo hace el LT): crea el proyecto en supabase.com (plan Free, región São Paulo, la más cercana a Perú), ejecuta `supabase link --project-ref <ref>` y `supabase db push`, y asígnale el rol admin a la cuenta de Giancarlo M.
+9. Después del merge (lo hace el LT): crea el proyecto en supabase.com (plan Free, región São Paulo, la más cercana a Perú), ejecuta `supabase link --project-ref <ref>` y `supabase db push --remote`, y asígnale el rol admin a la cuenta de Giancarlo M.
 
 **Criterios:**
 - Dado un clon limpio, cuando se ejecuta `supabase db reset`, entonces se crea todo sin errores y se carga el seed.
@@ -122,7 +122,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Dada una oferta en `borrador`, entonces ningún otro usuario puede leerla.
 - Dado un registro con `rol = admin` en la metadata, entonces el alta falla.
 - Dado un archivo que no es PDF, o que pesa más de 2 MB, entonces el bucket `cvs` lo rechaza. Un usuario solo puede escribir en `cvs/{su_id}/`.
-- El catálogo `ubigeos` tiene todos los distritos del Perú, cada uno con un código de 6 dígitos, y los catálogos existen en el remoto después de `supabase db push`.
+- El catálogo `ubigeos` tiene todos los distritos del Perú, cada uno con un código de 6 dígitos, y los catálogos existen en el remoto después de `supabase db push --remote`.
 
 ### EM-3 · Contrato de la API y mocks
 **Área:** api + web · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-1 · **Toca:** `docs/api/openapi.yaml`, `web/src/lib/api.ts`
