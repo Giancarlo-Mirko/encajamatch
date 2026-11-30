@@ -1,0 +1,324 @@
+openapi: 3.1.0
+info:
+  title: API de IA de EncajaMatch (Flask)
+  version: 1.0.0
+  description: |
+    Contrato entre la web (Next.js) y la API de IA (Flask). Fuente de verdad: cambiarlo requiere un PR propio aprobado por el LT.
+
+    - Todas las rutas, salvo `/health`, requieren `Authorization: Bearer <access_token de Supabase>`.
+    - Todo error responde `{"error": "mensaje para el usuario"}` con su código HTTP.
+    - Los ejemplos de este archivo son los mismos que devuelve `web/src/lib/mocks.ts`: si cambias uno, cambia el otro.
+  license:
+    name: Uso académico (Grupo 11)
+    identifier: MIT
+servers:
+  - url: /api
+    description: Mismo dominio que la web (Vercel Services). En local, Next redirige /api a 127.0.0.1:5328.
+security:
+  - supabaseJwt: []
+
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Estado de la API
+      security: []
+      responses:
+        "200":
+          description: La API está en pie.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean, const: true }
+              example: { ok: true }
+
+  /cv/procesar:
+    post:
+      operationId: procesarCv
+      summary: Extrae el texto del CV del estudiante y regenera su embedding
+      description: |
+        **Quién:** solo el rol `estudiante`, y solo sobre su propio CV (el de la sesión).
+        Descarga `cvs/{su_id}/cv.pdf`, guarda `cv_texto` y regenera el embedding del estudiante.
+      responses:
+        "200":
+          description: CV procesado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RespuestaProceso" }
+              example: { embedding_estado: listo }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404":
+          description: El estudiante no tiene un CV subido.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Todavía no subiste tu CV. }
+        "422":
+          description: El PDF no tiene texto extraíble (es una imagen escaneada).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Tu CV parece una imagen escaneada; sube un PDF con texto. }
+        "503": { $ref: "#/components/responses/IaNoDisponible" }
+
+  /embeddings/estudiante:
+    post:
+      operationId: regenerarEmbeddingEstudiante
+      summary: Regenera el embedding del estudiante de la sesión
+      description: |
+        **Quién:** solo el rol `estudiante`, sobre sí mismo.
+        La web lo llama después de guardar el perfil. También borra las explicaciones en caché del estudiante.
+      responses:
+        "200":
+          description: Embedding regenerado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RespuestaProceso" }
+              example: { embedding_estado: listo }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404":
+          description: El estudiante todavía no guardó su perfil.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Primero guarda tu perfil. }
+        "503": { $ref: "#/components/responses/IaNoDisponible" }
+
+  /embeddings/ofertas/{id}:
+    post:
+      operationId: regenerarEmbeddingOferta
+      summary: Regenera el embedding de una oferta
+      description: |
+        **Quién:** solo la organización dueña de la oferta.
+        La web lo llama después de publicar una oferta o de editar una ya publicada. También borra las explicaciones en caché de la oferta.
+      parameters:
+        - $ref: "#/components/parameters/IdOferta"
+      responses:
+        "200":
+          description: Embedding regenerado.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RespuestaProceso" }
+              example: { embedding_estado: listo }
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/OfertaNoEncontrada" }
+        "503": { $ref: "#/components/responses/IaNoDisponible" }
+
+  /match/estudiante:
+    get:
+      operationId: recomendaciones
+      summary: Ofertas recomendadas para el estudiante de la sesión
+      description: |
+        **Quién:** solo el rol `estudiante`, sobre sí mismo.
+        Aplica los filtros duros, ordena por puntaje y explica solo el top 5 (el resto trae `explicacion: null`).
+      parameters:
+        - $ref: "#/components/parameters/Limite"
+      responses:
+        "200":
+          description: Resultados ordenados de mayor a menor puntaje.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resultados]
+                properties:
+                  resultados:
+                    type: array
+                    items: { $ref: "#/components/schemas/ResultadoOferta" }
+              example:
+                resultados:
+                  - oferta_id: 00000000-0000-4000-b000-000000000001
+                    titulo: Practicante de análisis de datos
+                    organizacion: Empresa Datos Demo SAC
+                    organizacion_verificada: true
+                    tipo: practica_preprofesional
+                    modalidad: remoto
+                    ubicacion: null
+                    horas_semana: 20
+                    puntaje: 82
+                    desglose: { similitud: 0.74, obligatorias: 1, horario: 0.67, cercania: 1 }
+                    faltantes: [Power BI]
+                    explicacion: Coincides en 4 de 5 habilidades (Python, SQL, Excel y Git). Tu disponibilidad de tardes cubre el horario. Te falta Power BI.
+                  - oferta_id: 00000000-0000-4000-b000-000000000002
+                    titulo: Voluntariado en alfabetización digital
+                    organizacion: ONG Educa Ejemplo
+                    organizacion_verificada: true
+                    tipo: voluntariado
+                    modalidad: hibrido
+                    ubicacion: Cayma, Arequipa, Arequipa
+                    horas_semana: 6
+                    puntaje: 54
+                    desglose: { similitud: 0.41, obligatorias: 1, horario: 0.5, cercania: 0.4 }
+                    faltantes: []
+                    explicacion: null
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "409":
+          description: El perfil del estudiante aún no tiene embedding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Completa tu perfil para ver recomendaciones. }
+
+  /match/ofertas/{id}:
+    get:
+      operationId: candidatos
+      summary: Candidatos sugeridos para una oferta
+      description: |
+        **Quién:** solo la organización dueña de la oferta.
+        Solo incluye estudiantes con `visible_para_organizaciones = true`. Nunca devuelve el CV ni datos de contacto.
+      parameters:
+        - $ref: "#/components/parameters/IdOferta"
+        - $ref: "#/components/parameters/Limite"
+      responses:
+        "200":
+          description: Resultados ordenados de mayor a menor puntaje.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resultados]
+                properties:
+                  resultados:
+                    type: array
+                    items: { $ref: "#/components/schemas/ResultadoCandidato" }
+              example:
+                resultados:
+                  - estudiante_id: 00000000-0000-4000-a000-0000000000e1
+                    nombre: Lucía Quispe
+                    carrera: Ingeniería de Sistemas
+                    ciclo: 8
+                    habilidades: [Python, SQL, Excel, Git]
+                    coincidentes: [SQL, Excel]
+                    puntaje: 82
+                    desglose: { similitud: 0.74, obligatorias: 1, horario: 0.67, cercania: 1 }
+                    explicacion: Cubre las dos habilidades obligatorias y su disponibilidad de tardes coincide con el horario.
+                    postulo: true
+        "401": { $ref: "#/components/responses/NoAutenticado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+        "404": { $ref: "#/components/responses/OfertaNoEncontrada" }
+        "409":
+          description: La oferta aún no tiene embedding (no está publicada o falló la generación).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: La oferta todavía no está lista para buscar candidatos. }
+
+components:
+  securitySchemes:
+    supabaseJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: access_token de la sesión de Supabase. Flask lo valida con supabase.auth.get_user(token).
+
+  parameters:
+    IdOferta:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limite:
+      name: limite
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+
+  responses:
+    NoAutenticado:
+      description: Falta el token o no es válido.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Tu sesión expiró; vuelve a iniciar sesión. }
+    Prohibido:
+      description: El rol no corresponde o el recurso no es de quien llama.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: No tienes permiso para esta acción. }
+    OfertaNoEncontrada:
+      description: La oferta no existe.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: No encontramos esa oferta. }
+    IaNoDisponible:
+      description: El servicio de IA (OpenAI) falló o no respondió. Los datos guardados no se pierden.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: No pudimos actualizar tus recomendaciones; reintenta en unos minutos. }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+    RespuestaProceso:
+      type: object
+      required: [embedding_estado]
+      properties:
+        embedding_estado: { type: string, enum: [pendiente, listo, error] }
+
+    Desglose:
+      type: object
+      description: Cada componente del puntaje, de 0 a 1 (docs/arquitectura.md §8.3).
+      required: [similitud, obligatorias, horario, cercania]
+      properties:
+        similitud: { type: number, minimum: 0, maximum: 1 }
+        obligatorias: { type: number, minimum: 0, maximum: 1 }
+        horario: { type: number, minimum: 0, maximum: 1 }
+        cercania: { type: number, minimum: 0, maximum: 1 }
+
+    ResultadoOferta:
+      type: object
+      required: [oferta_id, titulo, organizacion, organizacion_verificada, tipo, modalidad, ubicacion,
+                 horas_semana, puntaje, desglose, faltantes, explicacion]
+      properties:
+        oferta_id: { type: string, format: uuid }
+        titulo: { type: string }
+        organizacion: { type: string }
+        organizacion_verificada: { type: boolean }
+        tipo: { type: string, enum: [practica_preprofesional, practica_profesional, voluntariado] }
+        modalidad: { type: string, enum: [presencial, remoto, hibrido] }
+        ubicacion:
+          type: [string, "null"]
+          description: '"Distrito, Provincia, Departamento"; null si la oferta es remota.'
+        horas_semana: { type: integer }
+        puntaje: { type: integer, minimum: 0, maximum: 100 }
+        desglose: { $ref: "#/components/schemas/Desglose" }
+        faltantes:
+          type: array
+          description: Nombres de las habilidades obligatorias que el estudiante no tiene.
+          items: { type: string }
+        explicacion:
+          type: [string, "null"]
+          description: Solo para el top 5; null en el resto o si el LLM falló.
+
+    ResultadoCandidato:
+      type: object
+      required: [estudiante_id, nombre, carrera, ciclo, habilidades, coincidentes, puntaje, desglose,
+                 explicacion, postulo]
+      properties:
+        estudiante_id: { type: string, format: uuid }
+        nombre: { type: string }
+        carrera: { type: [string, "null"] }
+        ciclo: { type: [integer, "null"] }
+        habilidades: { type: array, items: { type: string } }
+        coincidentes:
+          type: array
+          description: Habilidades del estudiante que la oferta pide (obligatorias o deseables).
+          items: { type: string }
+        puntaje: { type: integer, minimum: 0, maximum: 100 }
+        desglose: { $ref: "#/components/schemas/Desglose" }
+        explicacion: { type: [string, "null"] }
+        postulo: { type: boolean, description: Si ya postuló a esta oferta. }

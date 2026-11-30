@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import type { Enums } from "@/types/supabase";
 
-export type Rol = "estudiante" | "organizacion" | "admin";
+export type Rol = Enums<"rol">;
 
 export const INICIO_DE_ROL: Record<Rol, string> = {
   estudiante: "/estudiante/perfil",
@@ -18,7 +19,7 @@ export async function usuarioActual() {
 
   const { data: perfil } = await supabase.from("perfiles").select("rol, nombre").eq("id", id).single();
   if (!perfil) return null;
-  return { id, rol: perfil.rol as Rol, nombre: perfil.nombre as string };
+  return { id, rol: perfil.rol, nombre: perfil.nombre };
 }
 
 /** Exige un rol: sin sesión va a /login y con otro rol va a su propio inicio. */
