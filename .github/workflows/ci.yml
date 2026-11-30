@@ -84,6 +84,7 @@ jobs:
       - name: Tipos de TypeScript al día con las migraciones
         if: hashFiles('supabase/config.jsonc') != ''
         run: |
+          mkdir -p web/src/types
           supabase gen types typescript > web/src/types/supabase.ts
           if [ -n "$(git status --porcelain web/src/types/supabase.ts)" ]; then
             echo "::error::web/src/types/supabase.ts no coincide con las migraciones. Descarga el artefacto 'tipos-supabase' de esta corrida y súbelo en tu PR (o ejecuta: cd web && npm run tipos)."
