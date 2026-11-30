@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { BotonCerrarSesion } from "@/components/boton-cerrar-sesion";
 import { ControlDeRol } from "@/components/control-de-rol";
 import { Logo } from "@/components/logo";
 import { NavegacionApp } from "@/components/navegacion-app";
@@ -11,8 +12,9 @@ export function MarcoApp({ rol, children }: { rol: Rol; children: ReactNode }) {
     <div className="flex min-h-full flex-1">
       <NavegacionApp rol={rol} />
       <div className="flex min-w-0 flex-1 flex-col md:pl-60">
-        <header className="flex h-14 items-center border-b bg-card px-4 md:hidden">
+        <header className="flex h-14 items-center justify-between border-b bg-card px-4 md:hidden">
           <Logo />
+          <BotonCerrarSesion className="w-auto" />
         </header>
         <main className="flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8">
           <Suspense fallback={<CargandoPagina />}>

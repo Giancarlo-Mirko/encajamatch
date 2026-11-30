@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { Briefcase, CirclePlus, FileText, House, Search, ShieldCheck, User, type LucideIcon } from "lucide-react";
+import { BotonCerrarSesion } from "@/components/boton-cerrar-sesion";
 import { Logo } from "@/components/logo";
 import type { Rol } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,7 @@ function Barras({ items, activo }: { items: Item[]; activo?: string }) {
             </Link>
           ))}
         </nav>
+        <BotonCerrarSesion className="mt-auto" />
       </aside>
 
       <nav
