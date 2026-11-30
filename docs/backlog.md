@@ -632,9 +632,9 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Se puede usar a 360 px.
 
 ### EM-32 · Activar la IA real y medir el matching
-**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, variables de Vercel
+**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, `supabase/seed.sql` (solo trampas semánticas, si hacen falta), variables de Vercel
 
-**Objetivo:** Al terminar, la app desplegada usa la IA real (embeddings y explicaciones de OpenAI) y sabemos con un número qué tan bien acierta el matching.
+**Objetivo:** Al terminar, la app desplegada usa la IA real (embeddings y explicaciones de OpenAI) y sabemos con un número qué tan bien acierta el matching y cuánto aporta la IA frente a no usarla.
 
 **Historia:** Como equipo, queremos encender la IA real y medir su acierto, para demostrar en la demo que el matching funciona (objetivo O3).
 
@@ -643,14 +643,16 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 
 **Cómo hacerlo:**
 1. El LT crea una clave de OpenAI con límite de gasto (por ejemplo, US$ 5) y la carga en Vercel (Production y Preview) como *sensitive*, junto con `IA_MODO=real` y `LLM_MODEL`. Para trabajar en local, quien tome el ticket recibe una clave de desarrollo aparte ([arquitectura §6.3](arquitectura.md#63-secretos)).
-2. `api/evaluar.py`: para cada par de `api/tests/evaluacion.json` (EM-8), corre el matching contra Supabase local con el seed y cuenta si la oferta correcta queda en el top 3. Al final imprime "k de 10 en top 3".
-3. Con `IA_MODO=real` en local, ejecuta `flask --app app regenerar-embeddings` y `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir.
-4. En Vercel, cambia `NEXT_PUBLIC_USE_MOCKS` a `false`. El LT genera los embeddings del remoto ejecutando el comando con las variables del remoto.
-5. Prueba en el preview el flujo completo: perfil → recomendaciones con explicación.
-6. Anota en el PR el resultado, el costo de OpenAI hasta ese momento y los valores de calibración.
+2. `api/evaluar.py`: para cada par de `api/tests/evaluacion.json` (EM-8), corre el matching contra Supabase local con el seed y cuenta si la oferta correcta queda en el top 3 y si queda primera. Si empata en el primer puesto, no cuenta como primera. Al final imprime "k de 10 en top 3 · j de 10 en primer lugar".
+3. **Línea base sin IA:** con `IA_MODO=fake`, ejecuta `flask --app app regenerar-embeddings` y `python evaluar.py`. Los embeddings fake son al azar, así que solo cuentan los filtros y el puntaje estructurado. Si la línea base ya da 10 de 10 en primer lugar, el set no puede medir la IA. En ese caso, agrega al seed 2 o 3 **trampas semánticas**: ofertas con la misma carrera, ubicación, modalidad, horario y habilidades obligatorias que la oferta correcta de un par, pero de otro tema. Por ejemplo, para el estudiante de análisis de datos, una oferta de soporte técnico para Sistemas, remota y en sus mismas tardes. Los tests de EM-8 deben seguir en verde.
+4. Con `IA_MODO=real` en local, regenera los embeddings y vuelve a ejecutar `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir.
+5. En Vercel, cambia `NEXT_PUBLIC_USE_MOCKS` a `false`. El LT genera los embeddings del remoto ejecutando el comando con las variables del remoto.
+6. Prueba en el preview el flujo completo: perfil → recomendaciones con explicación.
+7. Anota en el PR los dos resultados (línea base e IA real), el costo de OpenAI hasta ese momento y los valores de calibración. En la demo se presentan ambos números.
 
 **Criterios:**
-- `python evaluar.py` imprime "k de 10 en top 3" con k ≥ 8 (objetivo O3). Si no se llega, el PR explica por qué y qué se ajustó.
+- Con IA real, `python evaluar.py` da k ≥ 8 en top 3 (objetivo O3). Si no se llega, el PR explica por qué y qué se ajustó.
+- La línea base (`IA_MODO=fake`) no llega a 10 de 10 en primer lugar, y la IA real la supera en primer lugar. Así se demuestra que la IA aporta.
 - En el preview, un estudiante con el perfil completo ve recomendaciones reales con explicación, sin mocks.
 - La clave de OpenAI solo existe en Vercel (como *sensitive*) y tiene límite de gasto. No aparece en el repo ni en el JavaScript del navegador.
 - El costo total de OpenAI hasta aquí es menor a US$ 5 (objetivo O5).
