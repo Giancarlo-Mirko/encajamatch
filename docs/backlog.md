@@ -84,9 +84,9 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 2. Con `gh auth status` comprueba que estás en tu cuenta personal. En la carpeta del proyecto: `git init -b main`, `git add .`, `git commit -m "docs(EM-1): documentación inicial"` y `gh repo create encajamatch --private --source . --push`.
 3. Crea `develop` y súbela: `git switch -c develop` y `git push -u origin develop`. En *Settings → General*, ponla como rama por defecto, para que los PR apunten a `develop` sin pensarlo.
 4. Escribe `.github/workflows/ci.yml` con los jobs `web` (Node LTS: `npm ci`, `npm run lint`, `npx tsc --noEmit`) y `api` (Python 3.12: `pip install -r requirements.txt`, `pytest`). **No uses `paths:` en el workflow**: si un check obligatorio no corre, el PR queda bloqueado para siempre. Haz que los jobs corran siempre y salta sus pasos con `if: hashFiles('web/package.json') != ''` mientras la carpeta no exista.
-5. Cuando el CI haya corrido una vez (antes, sus checks no aparecen para elegirlos), protege `main` y `develop` en *Settings → Branches*: PR obligatorio, 1 aprobación, checks en verde y sin force push. Marca "Do not allow bypassing the above settings" para que también te aplique a ti.
+5. Cuando el CI haya corrido una vez (antes, sus checks no aparecen para elegirlos), protege `main` y `develop` en *Settings → Branches*: PR obligatorio, 1 aprobación, checks en verde y sin force push. **No** marques "Do not allow bypassing the above settings": así tú, como dueño del repo, puedes hacer merge de tus propios PR, porque GitHub no deja aprobar un PR propio. El resto del equipo, como colaboradores, no puede saltarse la protección.
 6. Instala la app *GitHub for Jira* (gratis, desde el Marketplace de Atlassian) en encajamatch.atlassian.net y conéctala al repo.
-7. Invita a Emir, Lehidy y Giancarlo Santos en *Settings → Collaborators*. Tus propios PR los aprueba uno de ellos, porque GitHub no deja aprobar un PR propio.
+7. Invita a Emir, Lehidy y Giancarlo Santos en *Settings → Collaborators*.
 8. Comprueba todo con un PR `chore(EM-1): prueba de CI` hacia `develop`.
 
 **Criterios:**
