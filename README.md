@@ -147,6 +147,25 @@ Solo existen en la base local, y todos usan la contraseña `Prueba123!`:
 | `estudiante1@encajamatch.test` | Estudiante de Sistemas, Lima, remoto o híbrido |
 | `estudiante2@encajamatch.test` | Estudiante de Psicología, Arequipa |
 | `estudiante3@encajamatch.test` | Estudiante de Administración, Cusco |
+| `estudiante4@encajamatch.test` | Estudiante de Sistemas, Lima, remoto |
+| `estudiante5@encajamatch.test` | Estudiante de Psicología, Arequipa |
+| `estudiante6@encajamatch.test` | Estudiante de Administración, Lima, híbrido |
+| `estudiante7@encajamatch.test` | Estudiante de Ingeniería Industrial, La Libertad |
+| `estudiante8@encajamatch.test` | Estudiante de Diseño Gráfico, remoto |
+| `estudiante9@encajamatch.test` | Estudiante de Ingeniería Ambiental, Cusco |
+| `estudiante10@encajamatch.test` | Estudiante de Enfermería, Piura |
+| `estudiante11@encajamatch.test` | Estudiante de Ciencias de la Comunicación, remoto |
+| `estudiante12@encajamatch.test` | Estudiante de Contabilidad, Lima, híbrido |
+| `estudiante13@encajamatch.test` | Estudiante de Ingeniería Agronómica, Arequipa |
+| `estudiante14@encajamatch.test` | Estudiante de Ingeniería Civil, Lima |
+| `estudiante15@encajamatch.test` | Estudiante de Economía, remoto |
+| `estudiante16@encajamatch.test` | Estudiante de Educación Primaria, La Libertad, híbrido |
+| `estudiante17@encajamatch.test` | Estudiante de Derecho, Cusco |
+| `estudiante18@encajamatch.test` | Estudiante de Marketing, remoto |
+| `estudiante19@encajamatch.test` | Estudiante de Biología, Arequipa |
+| `estudiante20@encajamatch.test` | Estudiante de Ingeniería de Software, Piura, híbrido |
+
+Las 20 cuentas de estudiantes usan la contraseña local `Prueba123!`. Los perfiles y CV son ficticios y solo se cargan en la base de datos local.
 
 ## Uso de IA en el proyecto
 
