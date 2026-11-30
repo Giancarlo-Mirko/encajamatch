@@ -141,12 +141,31 @@ Solo existen en la base local, y todos usan la contraseña `Prueba123!`:
 | Correo | Rol |
 |--------|-----|
 | `admin@encajamatch.test` | Admin |
-| `ong.educa@encajamatch.test` | Organización verificada (ONG, Arequipa) |
-| `empresa.datos@encajamatch.test` | Organización verificada (empresa, Lima y Cusco) |
+| `ong.educa@encajamatch.test` | Organización verificada (ONG, Arequipa; proyectos aliados en Piura y Cusco) |
+| `empresa.datos@encajamatch.test` | Organización verificada (empresa, Lima y Cusco; proyectos en otras regiones) |
 | `asociacion.verde@encajamatch.test` | Organización sin verificar |
 | `estudiante1@encajamatch.test` | Estudiante de Sistemas, Lima, remoto o híbrido |
 | `estudiante2@encajamatch.test` | Estudiante de Psicología, Arequipa |
 | `estudiante3@encajamatch.test` | Estudiante de Administración, Cusco |
+| `estudiante4@encajamatch.test` | Estudiante de Sistemas, Lima, remoto |
+| `estudiante5@encajamatch.test` | Estudiante de Psicología, Arequipa |
+| `estudiante6@encajamatch.test` | Estudiante de Administración, Lima, híbrido |
+| `estudiante7@encajamatch.test` | Estudiante de Ingeniería Industrial, La Libertad |
+| `estudiante8@encajamatch.test` | Estudiante de Diseño Gráfico, Lima, remoto |
+| `estudiante9@encajamatch.test` | Estudiante de Ingeniería Ambiental, Cusco |
+| `estudiante10@encajamatch.test` | Estudiante de Enfermería, Piura |
+| `estudiante11@encajamatch.test` | Estudiante de Ciencias de la Comunicación, La Libertad, remoto |
+| `estudiante12@encajamatch.test` | Estudiante de Contabilidad, Lima, híbrido |
+| `estudiante13@encajamatch.test` | Estudiante de Ingeniería Agronómica, Arequipa |
+| `estudiante14@encajamatch.test` | Estudiante de Ingeniería Civil, Lima |
+| `estudiante15@encajamatch.test` | Estudiante de Economía, Lima, remoto |
+| `estudiante16@encajamatch.test` | Estudiante de Educación Primaria, La Libertad, híbrido |
+| `estudiante17@encajamatch.test` | Estudiante de Derecho, Cusco |
+| `estudiante18@encajamatch.test` | Estudiante de Marketing, Piura, remoto |
+| `estudiante19@encajamatch.test` | Estudiante de Biología, Arequipa |
+| `estudiante20@encajamatch.test` | Estudiante de Ingeniería de Software, Piura, híbrido; sin ofertas compatibles a propósito para probar el estado vacío |
+
+Los perfiles, CV, organizaciones y ofertas son ficticios y solo se cargan en la base de datos local. El seed añade ofertas distractoras para que cada estudiante de `api/tests/evaluacion.json` tenga al menos cuatro candidatas tras aplicar los filtros duros de matching; las tres trampas también pasan esos filtros, pero tienen menor solape de horario y habilidades obligatorias ausentes. `estudiante20` queda sin candidatas intencionalmente para probar el estado vacío.
 
 ## Uso de IA en el proyecto
 

@@ -1,0 +1,52 @@
+[
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e4",
+    "oferta_id": "00000000-0000-4000-b000-000000000006",
+    "por_que": "Estudia sistemas, busca prácticas remotas, dispone de 20 horas por la tarde y su CV combina Python, SQL y Power BI, las mismas herramientas de la oferta."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e5",
+    "oferta_id": "00000000-0000-4000-b000-000000000007",
+    "por_que": "Estudia psicología en ciclo 5, está en Arequipa y coincide con el trabajo presencial de psicología educativa, sus habilidades y disponibilidad de lunes a viernes por la mañana."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e6",
+    "oferta_id": "00000000-0000-4000-b000-000000000008",
+    "por_que": "Estudia administración en ciclo 9 y ya trabajó con Excel y cronogramas; la oferta híbrida en Lima requiere esas habilidades y comparte sus bloques de lunes por la mañana y miércoles por la tarde."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e7",
+    "oferta_id": "00000000-0000-4000-b000-000000000009",
+    "por_que": "Estudia ingeniería industrial en ciclo 6 y vive en Trujillo; la práctica presencial pide su carrera, Excel y seguimiento de procesos, con horario vespertino compatible."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e8",
+    "oferta_id": "00000000-0000-4000-b000-000000000010",
+    "por_que": "Estudia diseño gráfico, maneja Figma y diseño para redes, y busca actividades remotas por las tardes; la campaña de voluntariado coincide en tareas y horario."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000e9",
+    "oferta_id": "00000000-0000-4000-b000-000000000011",
+    "por_que": "Estudia ingeniería ambiental en ciclo 8 y está en Cusco; la práctica híbrida de gestión ambiental requiere sus habilidades y coincide con su disponibilidad matutina y 24 horas semanales."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000ea",
+    "oferta_id": "00000000-0000-4000-b000-000000000012",
+    "por_que": "Estudia enfermería en ciclo 7 y vive en Piura; la jornada presencial de prevención en salud pide primeros auxilios y atención primaria, y coincide con sus mañanas disponibles."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000eb",
+    "oferta_id": "00000000-0000-4000-b000-000000000013",
+    "por_que": "Estudia comunicación, tiene experiencia académica en redacción, redes y edición de clips y busca una práctica remota de tarde, igual que la oferta."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000ec",
+    "oferta_id": "00000000-0000-4000-b000-000000000014",
+    "por_que": "Estudia contabilidad en ciclo 8 y dispone de 20 horas vespertinas; la práctica híbrida en Lima requiere Excel y contabilidad general, habilidades presentes en su perfil."
+  },
+  {
+    "estudiante_id": "00000000-0000-4000-a000-0000000000ed",
+    "oferta_id": "00000000-0000-4000-b000-000000000015",
+    "por_que": "Estudia ingeniería agronómica, vive en Arequipa y cuenta con experiencia académica en cultivos y compostaje; el voluntariado presencial trabaja exactamente esos temas en sus mañanas disponibles."
+  }
+]
