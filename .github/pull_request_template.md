@@ -14,10 +14,12 @@ EM-<n> · <enlace a Jira>
 
 ## Cómo probarlo
 
-- Preview: <URL de Vercel>
+- Preview: <URL de Vercel, solo en los PR del LT; si no hay, "no aplica">
 - Pasos:
 
-## Capturas (solo web)
+## Capturas (solo si cambia el front)
+
+<!-- Obligatorias si el PR cambia algo que se ve en pantalla: sin preview, es la forma de que el LT lo vea. -->
 
 | 360 px | 1280 px |
 |--------|---------|
@@ -36,7 +38,7 @@ EM-<n> · <enlace a Jira>
 
 ## Checklist (DoD)
 
-- [ ] Todos los criterios se cumplen y los verifiqué en el preview
+- [ ] Todos los criterios se cumplen y los verifiqué en local (a 360 px y a 1280 px si cambia el front)
 - [ ] Un test por criterio: pytest (api) o Playwright (web), todos en verde
 - [ ] CI en verde
 - [ ] Sin secretos ni datos reales

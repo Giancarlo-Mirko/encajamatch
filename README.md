@@ -62,7 +62,7 @@ git config user.name "Tu Nombre"
 git config user.email "el-correo-de-tu-cuenta-de-github@ejemplo.com"
 ```
 
-Usa el correo de tu cuenta de GitHub. Así tus commits salen a tu nombre y Vercel puede desplegar tus PR.
+Usa el correo de tu cuenta de GitHub. Así tus commits salen a tu nombre.
 
 ### 3. Levanta la base de datos local
 
@@ -125,7 +125,7 @@ Si todo pasa en verde, ya puedes trabajar.
 3. Pídele a tu agente: *"Implementa EM-9 según docs/backlog.md y respeta AGENTS.md"*. Lee y entiende todo lo que genera antes de subirlo.
 4. Antes del PR, todo en verde: `npm run lint`, `npx tsc --noEmit` y `npm run e2e` (o `pytest` si tocaste la API).
 5. Abre el PR **hacia `develop`**, con `gh pr create --base develop` o desde la web de GitHub. Completa la plantilla y pasa el ticket a **En revisión**.
-6. Vercel publica un preview de tu PR y el CI corre todas las pruebas. El LT revisa y hace el merge.
+6. El CI corre todas las pruebas. Si cambiaste el front, agrega capturas a 360 px y a 1280 px: Vercel no genera preview de los PR del equipo porque usamos el plan gratuito. El LT revisa y hace el merge.
 
 > **Nunca hagas push directo a `develop` ni a `main`.** Todo entra por PR. Los detalles están en [flujo-de-trabajo.md](docs/flujo-de-trabajo.md).
 
