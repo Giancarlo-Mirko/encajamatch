@@ -83,6 +83,7 @@ encajamatch/
 │   │   ├── estudiante/          # perfil, cv, recomendaciones, postulaciones
 │   │   ├── organizacion/        # perfil, ofertas, ofertas/[id]/candidatos, ofertas/[id]/postulaciones
 │   │   ├── admin/               # organizaciones pendientes, moderación de ofertas
+│   │   ├── patrones/            # catálogo de componentes (solo en desarrollo)
 │   │   ├── offline/             # página "Sin conexión" (PWA)
 │   │   └── manifest.ts          # manifest de la PWA
 │   ├── src/components/          # ui/ (shadcn) + componentes compartidos
