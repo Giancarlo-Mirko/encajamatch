@@ -163,7 +163,7 @@ explicaciones    estudiante_id · oferta_id · texto · creado_en · pk (estudia
 - Si `modalidad <> 'remoto'`, `ubigeo` es obligatorio (`check`).
 - `ciclo between 1 and 12`.
 
-**Catálogos:** `carreras`, `habilidades` y `ubigeos` (todos los distritos del Perú, unos 1 890, con los códigos del INEI) se cargan en una **migración**, no en el seed. Así existen también en el Supabase remoto, porque `supabase db push` no ejecuta el seed.
+**Catálogos:** `carreras`, `habilidades` y `ubigeos` (todos los distritos del Perú, unos 1 890, con los códigos del INEI) se cargan en una **migración**, no en el seed. Así existen también en el Supabase remoto, porque `supabase db push --remote` no ejecuta el seed.
 
 **Storage:** bucket `cvs` **privado**, con la ruta `{user_id}/cv.pdf`. Solo admite `application/pdf` de hasta 2 MB (límite configurado en el bucket).
 
@@ -392,7 +392,9 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 - Flask necesita CORS, restringido a los dominios de la web.
 - En el proyecto de la api hay que desactivar *Deployment Protection* (ya está protegida por el JWT), o el navegador no podrá llamar a sus previews.
 
-**Migraciones remotas:** solo el LT ejecuta `supabase db push`, después de hacer merge a `develop`.
+**Proyecto remoto:** `encajamatch` (ref `irfwsefatmrhcwdujtye`, región São Paulo), en la organización EncajaMatch del LT. Confirmación por correo desactivada.
+
+**Migraciones remotas:** solo el LT las aplica, después de hacer merge a `develop`: `npx supabase db push --remote`. En la CLI 3.x, sin `--remote` el comando apunta a la base local. Con `--dry-run` muestra qué aplicaría sin cambiar nada.
 
 **Repositorio y Vercel Hobby:** el repo es privado y debe estar en la cuenta **personal** de GitHub del LT. Vercel Hobby no despliega repos privados de organizaciones de GitHub, y en las cuentas personales sí despliega los commits de los colaboradores. Si aun así Vercel bloquea algún despliegue, la salida es la prueba gratuita de Vercel Pro (14 días, justo lo que dura el proyecto).
 
