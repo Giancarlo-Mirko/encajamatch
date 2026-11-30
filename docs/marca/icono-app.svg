@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="EncajaMatch">
+  <rect width="512" height="512" fill="#4338CA"/>
+  <g transform="translate(136 136) scale(5)">
+    <rect x="4" y="4" width="26" height="26" rx="7" fill="#FFFFFF"/>
+    <rect x="18" y="18" width="26" height="26" rx="7" fill="#34D399"/>
+    <rect x="18" y="18" width="12" height="12" rx="2.5" fill="#4338CA"/>
+  </g>
+</svg>

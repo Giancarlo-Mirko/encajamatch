@@ -1,0 +1,26 @@
+# Conversación original del proyecto (no se sube)
+proyecto GRUPO 11.docx
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Node / Next
+node_modules/
+.next/
+out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Vercel / Supabase
+.vercel/
+supabase/.temp/
+
+# Sistema
+.DS_Store
+Thumbs.db
