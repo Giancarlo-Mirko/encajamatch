@@ -367,7 +367,13 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 
 ### 10.3 Despliegue
 
-**Plan A: Services (recomendado).** El archivo `vercel.json` en la raíz:
+**En uso: plan A (Services)**, verificado en EM-7. Proyecto de Vercel `encajamatch` (Hobby, cuenta personal del LT):
+
+- **Producción:** https://encajamatch.vercel.app, que se despliega desde `main`.
+- **Previews:** uno por PR y por rama, por ejemplo `develop`. Están sin Vercel Authentication para que todo el equipo pueda abrirlos.
+- **Variables:** en Production y Preview. `SUPABASE_SERVICE_ROLE_KEY` es de tipo *sensitive* y no se puede volver a leer. `NEXT_PUBLIC_USE_MOCKS=true` e `IA_MODO=fake` hasta EM-16, EM-17 y la clave de OpenAI.
+
+El archivo `vercel.json` en la raíz:
 
 ```json
 {
@@ -382,7 +388,7 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 }
 ```
 
-- En EM-7 hay que verificar si el prefijo `/api` llega a Flask. Las rutas de Flask van en un Blueprint con `url_prefix="/api"`, así que si no llega, se ajusta en una sola línea.
+- Vercel le pasa a Flask la ruta completa (`/api/health` llega como `/api/health`), por eso las rutas de Flask van en un Blueprint con `url_prefix="/api"`.
 - Límites de Vercel Hobby para Python: 300 s por invocación y 500 MB de bundle. Procesar un CV tarda unos segundos, así que todo es síncrono.
 
 **Plan B: dos proyectos de Vercel** (solo si Services falla en EM-7):
