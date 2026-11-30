@@ -62,3 +62,18 @@ jobs:
       - name: Tests
         if: hashFiles('api/requirements.txt') != ''
         run: pytest
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: hashFiles('supabase/config.jsonc') != ''
+        with:
+          version: 3.4.0
+      - name: Levantar Supabase (aplica migraciones y seed desde cero)
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+      - name: Tests de la base de datos (pgTAP)
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: supabase test db

@@ -48,7 +48,23 @@ cd web && npm install && npm run dev                                    # http:/
 cd web && npx playwright test                                           # pruebas E2E en móvil y escritorio
 ```
 
-El detalle está en [arquitectura §10.2](docs/arquitectura.md#102-desarrollo-local). Los usuarios de prueba del seed se documentan aquí al cerrar EM-8.
+El detalle está en [arquitectura §10.2](docs/arquitectura.md#102-desarrollo-local).
+
+- **Sin instalar la CLI de Supabase:** usa `npx supabase start` en lugar de `supabase start`.
+- **Si tu PC tiene poca RAM:** `npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor` levanta solo lo necesario.
+- **Tests de la base de datos:** `npx supabase test db`.
+
+**Usuarios de prueba** (solo en local; contraseña `Prueba123!`):
+
+| Correo | Rol |
+|--------|-----|
+| `admin@encajamatch.test` | Admin |
+| `ong.educa@encajamatch.test` | Organización verificada (ONG, Arequipa) |
+| `empresa.datos@encajamatch.test` | Organización verificada (empresa, Lima y Cusco) |
+| `asociacion.verde@encajamatch.test` | Organización sin verificar |
+| `estudiante1@encajamatch.test` | Estudiante de Sistemas, Lima, remoto o híbrido |
+| `estudiante2@encajamatch.test` | Estudiante de Psicología, Arequipa |
+| `estudiante3@encajamatch.test` | Estudiante de Administración, Cusco |
 
 ## Uso de IA en el proyecto
 

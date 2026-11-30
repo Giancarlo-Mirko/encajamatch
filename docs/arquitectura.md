@@ -72,8 +72,9 @@ encajamatch/
 │   ├── marca/                   # isotipo.svg e icono-app.svg
 │   └── api/openapi.yaml         # contrato de Flask (EM-3)
 ├── supabase/                    # creado por `supabase init` (EM-2)
-│   ├── config.toml
+│   ├── config.jsonc             # configuración local (Supabase CLI 3.x)
 │   ├── migrations/              # una migración por ticket
+│   ├── tests/                   # tests de pgTAP (supabase test db)
 │   └── seed.sql                 # datos ficticios (EM-2, EM-8)
 ├── web/                         # Next.js + TypeScript (EM-4)
 │   ├── src/app/
@@ -182,6 +183,8 @@ explicaciones    estudiante_id · oferta_id · texto · creado_en · pk (estudia
 
 - Las columnas protegidas (`rol`, `verificada`) se blindan con permisos por columna: `revoke update` + `grant update (col1, col2…)`.
 - La función `es_admin()` (`security definer`) lee el rol para las políticas.
+- Las acciones del admin van por funciones RPC: `admin_verificar_organizacion(id)` y `admin_despublicar_oferta(id)`. Como el admin también usa el rol `authenticated`, los permisos por columna lo bloquearían a él mismo.
+- Una oferta en `borrador` puede estar incompleta. Una `publicada` tiene que estar completa: lo exige un `check` de la base de datos.
 - El trigger `on auth.users insert` crea la fila en `perfiles` con el rol que viene en `raw_user_meta_data`. Si el rol es `admin`, **el registro falla**.
 
 ### 6.2 Llamadas a Flask
@@ -398,7 +401,7 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 |------|-------------|---------------|-------|
 | Lógica de IA | pytest (`IA_MODO=fake`) | Filtros, puntaje, textos de los embeddings y autorización de los endpoints | `api/tests/` |
 | Web de punta a punta | Playwright (Chromium) | Cada criterio de aceptación que se ve en pantalla, en `movil` (360 × 740, táctil) y en `escritorio` (1280 × 800) | `web/e2e/` |
-| Base de datos | `supabase db reset` en el CI | Que las migraciones y el seed se apliquen desde cero | CI |
+| Base de datos | `supabase start` + `supabase test db` (pgTAP) en el CI | Que las migraciones y el seed se apliquen desde cero, y que la RLS y las restricciones bloqueen lo que deben | `supabase/tests/` |
 
 **Cómo corre Playwright:**
 

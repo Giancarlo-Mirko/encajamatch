@@ -721,8 +721,8 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 **Cómo hacerlo:**
 1. `/admin`, protegido por `admin/layout.tsx` (solo el rol admin).
-2. "Organizaciones pendientes": nombre, tipo, RUC y descripción, con un botón "Verificar" que hace `update verificada = true` (la política de admin de EM-2 lo permite).
-3. "Ofertas publicadas": un buscador por título y el botón "Despublicar", con confirmación, que pasa la oferta a `estado = 'despublicada'`.
+2. "Organizaciones pendientes": nombre, tipo, RUC y descripción, con un botón "Verificar" que llama a la RPC `admin_verificar_organizacion(id)` de EM-2.
+3. "Ofertas publicadas": un buscador por título y el botón "Despublicar", con confirmación, que llama a la RPC `admin_despublicar_oferta(id)` de EM-2.
 4. Si falta tiempo, el plan B es verificar desde Supabase Studio (*Table editor → organizaciones → verificada*).
 5. `e2e/em25-admin.spec.ts`: un no-admin no puede entrar, una organización verificada ya puede publicar y una oferta despublicada desaparece del listado.
 
