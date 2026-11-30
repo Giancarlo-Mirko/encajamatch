@@ -49,8 +49,8 @@ Tipos: `feat`, `fix`, `test`, `docs`, `refactor`, `chore`. Con la clave en la ra
 2. **Rama:** `git checkout develop && git pull && git checkout -b feature/EM-13-crear-oferta`
 3. **Implementar con el agente:** dale la clave y la sección del ticket. Ejemplo: *"Implementa EM-13 según docs/backlog.md. Respeta AGENTS.md."*
 4. **Verificar tú mismo:** los tests en verde (`cd web && npx playwright test` o `cd api && pytest`) y cada criterio revisado a 360 px y a 1280 px.
-5. **PR hacia `develop`:** `gh pr create --base develop --fill`, mueve el ticket a *En revisión* y completa la plantilla (los criterios ✅/❌, las capturas y la sección *Uso de IA*).
-6. **Vercel** genera el preview y el CI corre lint, pytest y Playwright. **El LT revisa** (§7).
+5. **PR hacia `develop`:** `gh pr create --base develop --fill`, mueve el ticket a *En revisión* y completa la plantilla (los criterios ✅/❌, las capturas si cambia el front y la sección *Uso de IA*).
+6. El CI corre lint, pytest y Playwright. **El LT revisa** (§7). Vercel solo genera preview en los PR del LT, porque el plan gratuito no despliega commits de otros autores. Por eso, en los PR de front las capturas reemplazan al preview.
 7. Corrige lo que haga falta. **El LT aprueba** → squash merge → ticket a *Finalizada*.
 
 ## 5. Plantilla de ticket (Jira)
@@ -73,7 +73,7 @@ Los tickets ya redactados están en [backlog.md](backlog.md). En Jira se copia c
 
 **Hecho (DoD):**
 
-- [ ] Se cumplen todos los criterios de aceptación y se verificaron en el preview
+- [ ] Se cumplen todos los criterios de aceptación y se verificaron en local (con capturas a 360 px y a 1280 px si cambia el front)
 - [ ] api: un test de pytest por criterio. web: un test de Playwright por cada criterio que se ve en pantalla, en verde en `movil` (360 px) y en `escritorio` (1280 px)
 - [ ] El CI está en verde (lint, typecheck, pytest y Playwright)
 - [ ] Si hay migración: es propia del ticket y trae sus políticas RLS

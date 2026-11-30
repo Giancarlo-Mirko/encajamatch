@@ -370,7 +370,7 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 **En uso: plan A (Services)**, verificado en EM-7. Proyecto de Vercel `encajamatch` (Hobby, cuenta personal del LT):
 
 - **Producción:** https://encajamatch.vercel.app, que se despliega desde `main`.
-- **Previews:** uno por PR y por rama, por ejemplo `develop`. Están sin Vercel Authentication para que todo el equipo pueda abrirlos.
+- **Previews:** uno por PR y por rama, por ejemplo `develop`. Están sin Vercel Authentication para que todo el equipo pueda abrirlos. **Límite de Hobby:** Vercel solo despliega commits cuyo autor es el LT. Los PR del equipo no tienen preview, y el deploy de `develop` se actualiza con el siguiente merge del LT. Decisión del LT: se mantiene así, y en los PR de front las capturas reemplazan al preview.
 - **Variables:** en Production y Preview. `SUPABASE_SERVICE_ROLE_KEY` es de tipo *sensitive* y no se puede volver a leer. `NEXT_PUBLIC_USE_MOCKS=true` e `IA_MODO=fake` hasta EM-16, EM-17 y la clave de OpenAI.
 
 El archivo `vercel.json` en la raíz:
