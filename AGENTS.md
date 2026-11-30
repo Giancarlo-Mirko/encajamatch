@@ -35,6 +35,11 @@ Reglas para cualquier agente de IA (Claude Code, Gemini CLI, Codex…) que traba
 - **Dependencias:** no agregues ninguna sin justificarla en el PR.
 - **Datos:** nunca uses datos reales de personas en el seed, los tests o los prompts.
 - `web/src/types/supabase.ts` se genera; no se edita a mano.
+- **Next.js 16 no es el que conoces.** Antes de escribir código en `web/`, lee `web/AGENTS.md` y la guía que aplica en `web/node_modules/next/dist/docs/`. Lo que más se olvida:
+  - El archivo que antes era `middleware` ahora es `src/proxy.ts`.
+  - Cache Components está activado: leer `cookies()`, la sesión o `usePathname()` solo se puede dentro de un `<Suspense>`. Si no, `npm run build` falla.
+- Para la sesión y los roles usa `src/lib/auth.ts` (`usuarioActual`, `exigirRol`). Las secciones privadas ya están protegidas por `MarcoApp`.
+- Antes de crear un componente, revisa `src/components/` y la página `/patrones` (`npm run dev`).
 
 ## Pruebas E2E (Playwright)
 

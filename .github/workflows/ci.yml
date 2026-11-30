@@ -39,7 +39,7 @@ jobs:
         run: npm run lint
       - name: Tipos
         if: hashFiles('web/package.json') != ''
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
   api:
     runs-on: ubuntu-latest
