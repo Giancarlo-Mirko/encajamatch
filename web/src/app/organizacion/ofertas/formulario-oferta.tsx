@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import { GrillaBloques } from "@/components/grilla-bloques";
@@ -65,6 +65,10 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
   const [mensaje, setMensaje] = useState<string>();
   const [pendiente, setPendiente] = useState(false);
   const [sinMatching, setSinMatching] = useState(false);
+  // Ids únicos por formulario: Next conserva oculta la página anterior (<Activity>) y un id repetido
+  // haría que un <label> apunte al campo de la página oculta.
+  const prefijo = useId();
+  const idDe = (nombre: string) => `${prefijo}${nombre}`;
 
   // Una oferta publicada (o cerrada) se edita sin cambiar su estado.
   const estadoGuardado =
@@ -77,9 +81,9 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
   /** Props comunes de cada campo: id, error y su descripción accesible. */
   function campo(nombre: keyof DatosOferta) {
     return {
-      id: `oferta-${nombre}`,
+      id: idDe(nombre),
       "aria-invalid": errores[nombre] ? true : undefined,
-      "aria-describedby": errores[nombre] ? `oferta-${nombre}-error` : undefined,
+      "aria-describedby": errores[nombre] ? `${idDe(nombre)}-error` : undefined,
     };
   }
 
@@ -106,7 +110,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
     setMensaje(undefined);
     const primero = Object.keys(nuevos)[0];
     if (primero) {
-      const el = document.getElementById(`oferta-${primero}`);
+      const el = document.getElementById(idDe(primero));
       const control = el?.matches("input, textarea") ? el : el?.querySelector<HTMLElement>("input, textarea, button");
       (control ?? el)?.focus();
       return;
@@ -140,7 +144,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
     <form noValidate onSubmit={guardar} className="space-y-6">
       {!verificada && (
         <div
-          id="oferta-aviso-verificacion"
+          id={idDe("aviso-verificacion")}
           className="flex gap-3 rounded-xl border border-aviso/40 bg-aviso/10 p-4 text-sm"
         >
           <TriangleAlert className="size-5 shrink-0 text-aviso" aria-hidden />
@@ -152,7 +156,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
       )}
 
       <Seccion titulo="Tipo y título">
-        <Campo nombre="titulo" etiqueta="Título" error={errores.titulo}>
+        <Campo id={idDe("titulo")} etiqueta="Título" error={errores.titulo}>
           <Input
             {...campo("titulo")}
             value={d.titulo}
@@ -163,6 +167,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
           />
         </Campo>
         <Opciones
+          id={idDe("tipo")}
           nombre="tipo"
           leyenda="Tipo de oferta"
           opciones={TIPOS}
@@ -174,18 +179,18 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
       </Seccion>
 
       <Seccion titulo="Perfil requerido">
-        <Campo nombre="carreras" etiqueta="Carreras" ayuda="Déjalo vacío si acepta cualquier carrera." combobox>
+        <Campo id={idDe("carreras")} etiqueta="Carreras" ayuda="Déjalo vacío si acepta cualquier carrera." combobox>
           <SelectorCatalogo
-            id="oferta-carreras"
+            id={idDe("carreras")}
             etiqueta="Carreras"
             opciones={carreras}
             valor={d.carreras}
             onChange={(v) => cambiar("carreras", v)}
             placeholder="Busca una carrera, por ejemplo Ingeniería"
-            descripcion="oferta-carreras-ayuda"
+            descripcion={`${idDe("carreras")}-ayuda`}
           />
         </Campo>
-        <Campo nombre="ciclo_min" etiqueta="Ciclo mínimo" error={errores.ciclo_min}>
+        <Campo id={idDe("ciclo_min")} etiqueta="Ciclo mínimo" error={errores.ciclo_min}>
           <Input
             {...campo("ciclo_min")}
             type="number"
@@ -197,9 +202,9 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
             className="h-11 max-w-32 text-base"
           />
         </Campo>
-        <Campo nombre="habilidades_obligatorias" etiqueta="Habilidades obligatorias" combobox>
+        <Campo id={idDe("habilidades_obligatorias")} etiqueta="Habilidades obligatorias" combobox>
           <SelectorCatalogo
-            id="oferta-habilidades_obligatorias"
+            id={idDe("habilidades_obligatorias")}
             etiqueta="Habilidades obligatorias"
             opciones={habilidades}
             valor={d.habilidades_obligatorias}
@@ -210,9 +215,9 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
             placeholder="Busca una habilidad, por ejemplo Excel"
           />
         </Campo>
-        <Campo nombre="habilidades_deseables" etiqueta="Habilidades deseables" combobox>
+        <Campo id={idDe("habilidades_deseables")} etiqueta="Habilidades deseables" combobox>
           <SelectorCatalogo
-            id="oferta-habilidades_deseables"
+            id={idDe("habilidades_deseables")}
             etiqueta="Habilidades deseables"
             opciones={habilidades}
             valor={d.habilidades_deseables}
@@ -224,7 +229,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
       </Seccion>
 
       <Seccion titulo="Actividades y responsabilidades">
-        <Campo nombre="actividades" etiqueta="Actividades" error={errores.actividades}>
+        <Campo id={idDe("actividades")} etiqueta="Actividades" error={errores.actividades}>
           <Textarea
             {...campo("actividades")}
             value={d.actividades}
@@ -233,7 +238,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
             className="min-h-28 text-base"
           />
         </Campo>
-        <Campo nombre="responsabilidades" etiqueta="Responsabilidades" error={errores.responsabilidades}>
+        <Campo id={idDe("responsabilidades")} etiqueta="Responsabilidades" error={errores.responsabilidades}>
           <Textarea
             {...campo("responsabilidades")}
             value={d.responsabilidades}
@@ -245,12 +250,12 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
       </Seccion>
 
       <Seccion titulo="Horario">
-        <div id="oferta-bloques" tabIndex={-1} className="space-y-2 outline-none">
+        <div id={idDe("bloques")} tabIndex={-1} className="space-y-2 outline-none">
           <GrillaBloques etiqueta="Franjas de la oferta" valor={d.bloques} onChange={(v) => cambiar("bloques", v)} />
-          <MensajeError id="oferta-bloques-error" texto={errores.bloques} />
+          <MensajeError id={`${idDe("bloques")}-error`} texto={errores.bloques} />
         </div>
         <div className="grid gap-5 sm:grid-cols-3">
-          <Campo nombre="horas_semana" etiqueta="Horas por semana" error={errores.horas_semana}>
+          <Campo id={idDe("horas_semana")} etiqueta="Horas por semana" error={errores.horas_semana}>
             <Input
               {...campo("horas_semana")}
               type="number"
@@ -262,7 +267,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
               className="h-11 text-base"
             />
           </Campo>
-          <Campo nombre="fecha_inicio" etiqueta="Fecha de inicio" error={errores.fecha_inicio}>
+          <Campo id={idDe("fecha_inicio")} etiqueta="Fecha de inicio" error={errores.fecha_inicio}>
             <Input
               {...campo("fecha_inicio")}
               type="date"
@@ -271,7 +276,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
               className="h-11 text-base"
             />
           </Campo>
-          <Campo nombre="duracion_meses" etiqueta="Duración (meses)" error={errores.duracion_meses}>
+          <Campo id={idDe("duracion_meses")} etiqueta="Duración (meses)" error={errores.duracion_meses}>
             <Input
               {...campo("duracion_meses")}
               type="number"
@@ -288,20 +293,21 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
 
       <Seccion titulo="Presencialidad">
         <Opciones
+          id={idDe("modalidad")}
           nombre="modalidad"
           leyenda="Modalidad"
           opciones={MODALIDADES}
           valor={d.modalidad}
           onChange={(v) => cambiar("modalidad", v)}
           error={errores.modalidad}
-          columnas="grid-cols-3"
+          columnas="sm:grid-cols-3"
         />
         {d.modalidad && d.modalidad !== "remoto" && (
           <>
-            <Campo nombre="ubigeo" etiqueta="Ubicación" error={errores.ubigeo} combobox>
-              <SelectorUbicacion id="oferta-ubigeo" valor={d.ubigeo} onChange={(v) => cambiar("ubigeo", v)} />
+            <Campo id={idDe("ubigeo")} etiqueta="Ubicación" error={errores.ubigeo} combobox>
+              <SelectorUbicacion id={idDe("ubigeo")} valor={d.ubigeo} onChange={(v) => cambiar("ubigeo", v)} />
             </Campo>
-            <Campo nombre="direccion" etiqueta="Dirección (opcional)">
+            <Campo id={idDe("direccion")} etiqueta="Dirección (opcional)">
               <Input
                 {...campo("direccion")}
                 value={d.direccion}
@@ -312,7 +318,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
           </>
         )}
         {d.modalidad === "hibrido" && (
-          <Campo nombre="dias_presenciales" etiqueta="Días presenciales por semana" error={errores.dias_presenciales}>
+          <Campo id={idDe("dias_presenciales")} etiqueta="Días presenciales por semana" error={errores.dias_presenciales}>
             <Input
               {...campo("dias_presenciales")}
               type="number"
@@ -329,7 +335,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
 
       <Seccion titulo="Condiciones">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Campo nombre="vacantes" etiqueta="Vacantes" error={errores.vacantes}>
+          <Campo id={idDe("vacantes")} etiqueta="Vacantes" error={errores.vacantes}>
             <Input
               {...campo("vacantes")}
               type="number"
@@ -340,7 +346,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
               className="h-11 text-base"
             />
           </Campo>
-          <Campo nombre="fecha_limite" etiqueta="Fecha límite para postular" error={errores.fecha_limite}>
+          <Campo id={idDe("fecha_limite")} etiqueta="Fecha límite para postular" error={errores.fecha_limite}>
             <Input
               {...campo("fecha_limite")}
               type="date"
@@ -351,7 +357,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
           </Campo>
         </div>
         {d.tipo !== "voluntariado" && (
-          <Campo nombre="subvencion" etiqueta="Subvención mensual (S/)" error={errores.subvencion}>
+          <Campo id={idDe("subvencion")} etiqueta="Subvención mensual (S/)" error={errores.subvencion}>
             <Input
               {...campo("subvencion")}
               type="number"
@@ -364,7 +370,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
             />
           </Campo>
         )}
-        <Campo nombre="beneficios" etiqueta="Beneficios (opcional)">
+        <Campo id={idDe("beneficios")} etiqueta="Beneficios (opcional)">
           <Textarea
             {...campo("beneficios")}
             value={d.beneficios}
@@ -422,7 +428,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
               name="estado"
               value="publicada"
               disabled={pendiente || !verificada}
-              aria-describedby={verificada ? undefined : "oferta-aviso-verificacion"}
+              aria-describedby={verificada ? undefined : idDe("aviso-verificacion")}
               className="h-11 sm:px-6"
             >
               {pendiente ? "Guardando…" : "Publicar"}
@@ -445,14 +451,14 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
 
 /** Etiqueta, control, ayuda y error. El control recibe el mismo id con {...campo(nombre)}. */
 function Campo({
-  nombre,
+  id,
   etiqueta,
   ayuda,
   error,
   combobox,
   children,
 }: {
-  nombre: keyof DatosOferta;
+  id: string;
   etiqueta: string;
   ayuda?: string;
   error?: string;
@@ -460,7 +466,6 @@ function Campo({
   combobox?: boolean;
   children: ReactNode;
 }) {
-  const id = `oferta-${nombre}`;
   return (
     <div className="space-y-1.5">
       <Label htmlFor={combobox ? undefined : id} aria-hidden={combobox || undefined}>
@@ -489,6 +494,7 @@ function MensajeError({ id, texto }: { id: string; texto?: string }) {
 
 /** Opciones grandes con radios nativos, como el rol en el registro (EM-9). */
 function Opciones<T extends string>({
+  id,
   nombre,
   leyenda,
   opciones,
@@ -497,6 +503,7 @@ function Opciones<T extends string>({
   error,
   columnas,
 }: {
+  id: string;
   nombre: keyof DatosOferta;
   leyenda: string;
   opciones: Record<T, string>;
@@ -510,7 +517,7 @@ function Opciones<T extends string>({
     <fieldset
       className="space-y-2"
       aria-invalid={error ? true : undefined}
-      aria-describedby={error ? `oferta-${nombre}-error` : undefined}
+      aria-describedby={error ? `${id}-error` : undefined}
     >
       <legend className="mb-2 text-sm font-medium">{leyenda}</legend>
       <div className={cn("grid gap-2", columnas)}>
@@ -521,7 +528,7 @@ function Opciones<T extends string>({
           >
             <input
               type="radio"
-              id={i === 0 ? `oferta-${nombre}` : undefined}
+              id={i === 0 ? id : undefined}
               name={nombre}
               value={clave}
               checked={valor === clave}
@@ -532,7 +539,7 @@ function Opciones<T extends string>({
           </label>
         ))}
       </div>
-      <MensajeError id={`oferta-${nombre}-error`} texto={error} />
+      <MensajeError id={`${id}-error`} texto={error} />
     </fieldset>
   );
 }

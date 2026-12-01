@@ -84,7 +84,7 @@ export function SelectorCatalogo({
           placeholder={placeholder}
           aria-invalid={invalido || undefined}
           aria-describedby={descripcion}
-          className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground"
+          className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
         />
         {consulta && (
           <CommandList>
@@ -97,7 +97,7 @@ export function SelectorCatalogo({
                   onChange([...valor, o.slug]);
                   setTexto("");
                 }}
-                className="min-h-11 text-base"
+                className="min-h-11 text-base md:text-sm"
               >
                 {o.nombre}
               </CommandItem>

@@ -106,7 +106,7 @@ export function SelectorUbicacion({ id, etiqueta = "Ubicación", valor, onChange
         value={texto}
         onValueChange={buscar}
         placeholder="Escribe tu distrito, por ejemplo Cayma"
-        className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground"
+        className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
       />
       {normalizar(texto).length >= 2 && (
         <CommandList>
