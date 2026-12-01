@@ -7,6 +7,7 @@ import click
 from werkzeug.exceptions import HTTPException
 
 import config
+import cv
 import ia
 from auth import requiere_usuario
 
@@ -110,6 +111,41 @@ def endpoint_embedding_estudiante():
     try:
         if not regenerar_estudiante(g.usuario["id"]):
             abort(404, description="Primero guarda tu perfil.")
+    except ErrorGenerandoEmbedding:
+        abort(503)
+    return {"embedding_estado": "listo"}
+
+
+@api.post("/cv/procesar")
+@requiere_usuario("estudiante")
+def endpoint_procesar_cv():
+    supabase = config.supabase()
+    resultado = (
+        supabase.table("estudiantes")
+        .select("cv_path")
+        .eq("id", g.usuario["id"])
+        .maybe_single()
+        .execute()
+    )
+    estudiante = resultado.data if resultado else None
+    if not estudiante or not estudiante.get("cv_path"):
+        abort(404, description="Todavía no subiste tu CV.")
+
+    ruta_cv = f"{g.usuario['id']}/cv.pdf"
+    pdf_bytes = supabase.storage.from_("cvs").download(ruta_cv)
+    try:
+        texto = cv.extraer_texto(pdf_bytes)
+    except cv.CvSinTexto as error:
+        supabase.table("estudiantes").update(
+            {"cv_texto": None, "embedding_estado": "error"}
+        ).eq("id", g.usuario["id"]).execute()
+        abort(422, description=str(error))
+
+    supabase.table("estudiantes").update(
+        {"cv_texto": texto, "embedding_estado": "pendiente"}
+    ).eq("id", g.usuario["id"]).execute()
+    try:
+        regenerar_estudiante(g.usuario["id"])
     except ErrorGenerandoEmbedding:
         abort(503)
     return {"embedding_estado": "listo"}
