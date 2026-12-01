@@ -25,10 +25,14 @@ function normalizar(texto: string) {
     .trim();
 }
 
-type Props = { id?: string; valor: string | null; onChange: (codigo: string | null) => void };
+type Props = { id?: string; etiqueta?: string; valor: string | null; onChange: (codigo: string | null) => void };
 
-/** Buscador único de distritos de todo el Perú (docs/arquitectura.md §9). Devuelve el código UBIGEO. */
-export function SelectorUbicacion({ id, valor, onChange }: Props) {
+/**
+ * Buscador único de distritos de todo el Perú (docs/arquitectura.md §9). Devuelve el código UBIGEO.
+ * cmdk le pone su propio id al input, así que un <label htmlFor> externo no lo nombra: el nombre
+ * accesible es `etiqueta`. El `id` va en el contenedor (sirve para llevar el foco al campo).
+ */
+export function SelectorUbicacion({ id, etiqueta = "Ubicación", valor, onChange }: Props) {
   const supabase = useMemo(() => crearClienteNavegador(), []);
   const [elegido, setElegido] = useState<Ubigeo | null>(null);
   const [texto, setTexto] = useState("");
@@ -76,7 +80,7 @@ export function SelectorUbicacion({ id, valor, onChange }: Props) {
 
   if (elegido && elegido.codigo === valor) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+      <div id={id} className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
         <span className="flex min-w-0 items-center gap-2 text-base">
           <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span className="truncate">{etiquetaUbigeo(elegido)}</span>
@@ -97,13 +101,12 @@ export function SelectorUbicacion({ id, valor, onChange }: Props) {
   }
 
   return (
-    <Command shouldFilter={false} className="rounded-lg border bg-card">
+    <Command id={id} label={etiqueta} shouldFilter={false} className="rounded-lg border bg-card">
       <CommandPrimitive.Input
-        id={id}
         value={texto}
         onValueChange={buscar}
         placeholder="Escribe tu distrito, por ejemplo Cayma"
-        className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground"
+        className="h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none placeholder:text-muted-foreground md:text-sm"
       />
       {normalizar(texto).length >= 2 && (
         <CommandList>

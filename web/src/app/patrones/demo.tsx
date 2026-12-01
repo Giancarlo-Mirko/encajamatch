@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CircleAlert, SearchX } from "lucide-react";
 import { EstadoVacio } from "@/components/estado-vacio";
 import { GrillaBloques } from "@/components/grilla-bloques";
+import { SelectorCatalogo } from "@/components/selector-catalogo";
 import { SelectorUbicacion } from "@/components/selector-ubicacion";
 import { TarjetaOferta } from "@/components/tarjeta-oferta";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ const OFERTA = {
 export function Demo() {
   const [bloques, setBloques] = useState<string[]>(["lun-tarde", "mar-tarde"]);
   const [ubigeo, setUbigeo] = useState<string | null>(null);
+  const [habilidades, setHabilidades] = useState<string[]>(["excel"]);
 
   return (
     <>
@@ -59,8 +61,24 @@ export function Demo() {
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="demo-ubicacion">Ubicación</Label>
+          <Label aria-hidden>Ubicación</Label>
           <SelectorUbicacion id="demo-ubicacion" valor={ubigeo} onChange={setUbigeo} />
+        </div>
+        <div className="space-y-1.5">
+          <Label aria-hidden>Habilidades</Label>
+          <SelectorCatalogo
+            id="demo-habilidades"
+            etiqueta="Habilidades"
+            opciones={[
+              { slug: "excel", nombre: "Excel" },
+              { slug: "python", nombre: "Python" },
+              { slug: "sql", nombre: "SQL" },
+              { slug: "power-bi", nombre: "Power BI" },
+            ]}
+            valor={habilidades}
+            onChange={setHabilidades}
+            placeholder="Busca una habilidad"
+          />
         </div>
         <div className="space-y-1.5">
           <GrillaBloques valor={bloques} onChange={setBloques} />
