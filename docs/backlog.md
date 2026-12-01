@@ -634,20 +634,20 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Se puede usar a 360 px.
 
 ### EM-32 · Activar la IA real y medir el matching
-**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, `supabase/seed.sql` (solo trampas semánticas, si hacen falta), variables de Vercel
+**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, `supabase/seed.sql` (solo trampas semánticas, si hacen falta), `api/ia.py` (solo los textos, si hace falta), variables de Vercel
 
 **Objetivo:** Al terminar, la app desplegada usa la IA real (embeddings y explicaciones de OpenAI) y sabemos con un número qué tan bien acierta el matching y cuánto aporta la IA frente a no usarla.
 
 **Historia:** Como equipo, queremos encender la IA real y medir su acierto, para demostrar en la demo que el matching funciona (objetivo O3).
 
 **Incluye:** el script `api/evaluar.py`, la calibración de `SIM_MIN` y `SIM_MAX`, la clave de OpenAI con límite de gasto en Vercel, `IA_MODO=real`, `LLM_MODEL`, `NEXT_PUBLIC_USE_MOCKS=false` y los embeddings del entorno remoto.
-**No incluye:** cambios en la lógica del matching (EM-18) ni en el prompt (EM-19), salvo la calibración.
+**No incluye:** cambios en la lógica del matching (EM-18) ni en el prompt (EM-19), salvo la calibración y los nombres del catálogo en los textos (paso 4).
 
 **Cómo hacerlo:**
 1. El LT crea una clave de OpenAI con límite de gasto (por ejemplo, US$ 5) y la carga en Vercel (Production y Preview) como *sensitive*, junto con `IA_MODO=real` y `LLM_MODEL`. Para trabajar en local, quien tome el ticket recibe una clave de desarrollo aparte ([arquitectura §6.3](arquitectura.md#63-secretos)).
 2. `api/evaluar.py`: para cada par de `api/tests/evaluacion.json` (EM-8), corre el matching contra Supabase local con el seed y cuenta si la oferta correcta queda en el top 3 y si queda primera. Si empata en el primer puesto, no cuenta como primera. Al final imprime "k de 10 en top 3 · j de 10 en primer lugar".
 3. **Línea base sin IA:** con `IA_MODO=fake`, ejecuta `flask --app app regenerar-embeddings` y `python evaluar.py`. Los embeddings fake son al azar, así que solo cuentan los filtros y el puntaje estructurado. Si la línea base ya da 10 de 10 en primer lugar, el set no puede medir la IA. En ese caso, agrega al seed 2 o 3 **trampas semánticas**: ofertas con la misma carrera, ubicación, modalidad, horario y habilidades obligatorias que la oferta correcta de un par, pero de otro tema. Por ejemplo, para el estudiante de análisis de datos, una oferta de soporte técnico para Sistemas, remota y en sus mismas tardes. Los tests de EM-8 deben seguir en verde.
-4. Con `IA_MODO=real` en local, regenera los embeddings y vuelve a ejecutar `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir.
+4. Con `IA_MODO=real` en local, regenera los embeddings y vuelve a ejecutar `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir. Si aun así no llega a k ≥ 8, prueba usar en `texto_estudiante` y `texto_oferta` (`api/ia.py`) los nombres del catálogo en vez de los slugs ("Power BI" en vez de `power-bi`): regenera los embeddings, mide de nuevo y deja el cambio solo si mejora.
 5. En Vercel, cambia `NEXT_PUBLIC_USE_MOCKS` a `false`. El LT genera los embeddings del remoto ejecutando el comando con las variables del remoto.
 6. Prueba en el preview el flujo completo: perfil → recomendaciones con explicación.
 7. Anota en el PR los dos resultados (línea base e IA real), el costo de OpenAI hasta ese momento y los valores de calibración. En la demo se presentan ambos números.
