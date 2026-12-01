@@ -10,7 +10,6 @@ import { SelectorCatalogo, type OpcionCatalogo } from "@/components/selector-cat
 import { SelectorUbicacion } from "@/components/selector-ubicacion";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { regenerarEmbeddingOferta } from "@/lib/api";
 import { crearClienteNavegador } from "@/lib/supabase/client";
@@ -65,8 +64,8 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
   const [mensaje, setMensaje] = useState<string>();
   const [pendiente, setPendiente] = useState(false);
   const [sinMatching, setSinMatching] = useState(false);
-  // Ids únicos por formulario: Next conserva oculta la página anterior (<Activity>) y un id repetido
-  // haría que un <label> apunte al campo de la página oculta.
+  // Next conserva ocultas otras páginas (<Activity>) y puede haber una copia de esta con los mismos ids.
+  // Por eso las etiquetas envuelven su control (no usan htmlFor) y el foco se busca dentro del formulario.
   const prefijo = useId();
   const idDe = (nombre: string) => `${prefijo}${nombre}`;
 
@@ -82,6 +81,8 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
   function campo(nombre: keyof DatosOferta) {
     return {
       id: idDe(nombre),
+      // El nombre sale solo del texto de la etiqueta (sin el contenido de un textarea).
+      "aria-labelledby": `${idDe(nombre)}-etiqueta`,
       "aria-invalid": errores[nombre] ? true : undefined,
       "aria-describedby": errores[nombre] ? `${idDe(nombre)}-error` : undefined,
     };
@@ -110,7 +111,8 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
     setMensaje(undefined);
     const primero = Object.keys(nuevos)[0];
     if (primero) {
-      const el = document.getElementById(idDe(primero));
+      // Se busca dentro de este formulario: puede haber una copia oculta de la página con los mismos ids.
+      const el = evento.currentTarget.querySelector<HTMLElement>(`[id="${idDe(primero)}"]`);
       const control = el?.matches("input, textarea") ? el : el?.querySelector<HTMLElement>("input, textarea, button");
       (control ?? el)?.focus();
       return;
@@ -449,7 +451,10 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
   );
 }
 
-/** Etiqueta, control, ayuda y error. El control recibe el mismo id con {...campo(nombre)}. */
+/**
+ * Etiqueta, control, ayuda y error. El control va dentro del <label>: así la asociación no depende
+ * del id, que puede repetirse en la copia oculta de la página que conserva Next.
+ */
 function Campo({
   id,
   etiqueta,
@@ -462,16 +467,27 @@ function Campo({
   etiqueta: string;
   ayuda?: string;
   error?: string;
-  /** Selector de cmdk: el input toma su nombre de la prop `etiqueta` del selector, no de este <label>. */
+  /** Selector de cmdk: el input toma su nombre de la prop `etiqueta` del selector, no de este texto. */
   combobox?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={combobox ? undefined : id} aria-hidden={combobox || undefined}>
-        {etiqueta}
-      </Label>
-      {children}
+      {combobox ? (
+        <>
+          <p className="text-sm leading-none font-medium" aria-hidden>
+            {etiqueta}
+          </p>
+          {children}
+        </>
+      ) : (
+        <label className="block space-y-1.5">
+          <span id={`${id}-etiqueta`} className="block text-sm leading-none font-medium">
+            {etiqueta}
+          </span>
+          {children}
+        </label>
+      )}
       {ayuda && (
         <p id={`${id}-ayuda`} className="text-sm text-muted-foreground">
           {ayuda}
