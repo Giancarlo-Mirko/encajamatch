@@ -28,9 +28,9 @@ Next.js · Flask · Supabase (Postgres, Auth, Storage y pgvector) · OpenAI (emb
 
 | Persona | Rol | GitHub |
 |---------|-----|--------|
-| **Giancarlo Mirko** | Líder técnico (LT): gestiona el proyecto, revisa y aprueba los PR, y también desarrolla | _por definir_ |
-| **Emir** | Desarrollo | _por definir_ |
-| **Lehidy** | Desarrollo | _por definir_ |
+| **Giancarlo Mirko** | Líder técnico (LT): gestiona el proyecto, revisa y aprueba los PR, y también desarrolla | [Giancarlo-Mirko](https://github.com/Giancarlo-Mirko) |
+| **Emir** | Desarrollo | [emiravendano](https://github.com/emiravendano) |
+| **Lehidy** | Desarrollo | [LehidyDiaz](https://github.com/LehidyDiaz) |
 | **Giancarlo Santos** | Desarrollo | _por definir_ |
 
 > Hay dos Giancarlo en el equipo. En Jira, en GitHub y en los mensajes usamos siempre el apellido: **Giancarlo M.** (LT) y **Giancarlo S.**

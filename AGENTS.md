@@ -38,6 +38,10 @@ Reglas para cualquier agente de IA (Claude Code, Gemini CLI, Codex…) que traba
 - **Next.js 16 no es el que conoces.** Antes de escribir código en `web/`, lee `web/AGENTS.md` y la guía que aplica en `web/node_modules/next/dist/docs/`. Lo que más se olvida:
   - El archivo que antes era `middleware` ahora es `src/proxy.ts`.
   - Cache Components está activado: leer `cookies()`, la sesión o `usePathname()` solo se puede dentro de un `<Suspense>`. Si no, `npm run build` falla.
+  - Al navegar, Next no desmonta la página: la oculta con `<Activity>` y conserva su DOM y su estado (hasta 3 rutas). Por eso:
+    - Los ids salen de `useId()`, nunca fijos: un id como `"email"` quedaría repetido entre dos páginas.
+    - Un formulario de alta se vacía después de guardar; si no, al volver muestra (y guarda sobre) lo anterior. Ejemplo: `organizacion/ofertas/formulario-oferta.tsx`.
+    - Guía: `web/node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`.
 - Para la sesión y los roles usa `src/lib/auth.ts` (`usuarioActual`, `exigirRol`). Las secciones privadas ya están protegidas por `MarcoApp`.
 - Antes de crear un componente, revisa `src/components/` y la página `/patrones` (`npm run dev`).
 
@@ -46,6 +50,7 @@ Reglas para cualquier agente de IA (Claude Code, Gemini CLI, Codex…) que traba
 - Un archivo por ticket: `web/e2e/em<n>-<slug>.spec.ts`. Cada criterio de aceptación que se ve en pantalla es un `test()`, y su nombre copia el criterio.
 - Corren en dos proyectos: `movil` (360 × 740, táctil) y `escritorio` (1280 × 800). Si un test aplica solo a uno, usa `test.skip` y explica el motivo.
 - Usa localizadores accesibles: `getByRole`, `getByLabel` y `getByText`. Nada de selectores CSS ni de `waitForTimeout`.
+- Después de navegar dentro de la app (un clic en un enlace o un `router.push`), la página anterior sigue en el DOM, oculta. `getByRole` la ignora; `getByLabel` y `getByText` no. En esos casos usa `getByRole`, o agrega `.filter({ visible: true })`.
 - Flask siempre va simulado con `simularApi(page)`, que intercepta `/api/**` con los ejemplos del contrato. Para probar un error, pásale la respuesta (por ejemplo `{ status: 422 }`). Supabase es el local con el seed. Usa también `iniciarSesion` y `sinScrollHorizontal` de `web/e2e/utils.ts`.
 - Ningún test depende de otro: cada uno crea o usa sus propios datos.
 
