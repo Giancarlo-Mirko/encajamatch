@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { CircleAlert, TriangleAlert } from "lucide-react";
 import { GrillaBloques } from "@/components/grilla-bloques";
@@ -68,6 +68,24 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
   // Por eso las etiquetas envuelven su control (no usan htmlFor) y el foco se busca dentro del formulario.
   const prefijo = useId();
   const idDe = (nombre: string) => `${prefijo}${nombre}`;
+
+  // Next también conserva el estado de la página oculta. Un alta ya guardada se deja vacía al salir,
+  // para que la próxima "Nueva oferta" no edite la anterior. La edición se reinicia con su key (actualizado_en).
+  const guardada = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      setPendiente(false);
+      if (!oferta && guardada.current) {
+        setD(datosIniciales());
+        setId(undefined);
+        setErrores({});
+        setMensaje(undefined);
+        setSinMatching(false);
+      }
+      guardada.current = false;
+    },
+    [oferta],
+  );
 
   // Una oferta publicada (o cerrada) se edita sin cambiar su estado.
   const estadoGuardado =
@@ -139,6 +157,7 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
       return;
     }
     setId(data.id);
+    guardada.current = true;
     await terminar(data.id, estado === "publicada");
   }
 

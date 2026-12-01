@@ -45,6 +45,8 @@ export default async function Pagina({ params }: PageProps<"/organizacion/oferta
         />
       ) : (
         <FormularioOferta
+          // Si la oferta cambió desde la última visita, el formulario se monta de nuevo con los datos frescos.
+          key={oferta.actualizado_en}
           organizacionId={usuario.id}
           verificada={organizacion.verificada}
           carreras={carreras}

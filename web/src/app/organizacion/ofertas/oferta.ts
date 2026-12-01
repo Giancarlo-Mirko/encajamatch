@@ -29,14 +29,14 @@ export const ESTADOS: Record<EstadoOferta, string> = {
 
 /** Columnas que carga el formulario de edición. */
 export const COLUMNAS =
-  "id, estado, tipo, titulo, actividades, responsabilidades, carreras, ciclo_min, habilidades_obligatorias, habilidades_deseables, bloques, horas_semana, fecha_inicio, duracion_meses, modalidad, ubigeo, direccion, dias_presenciales, vacantes, fecha_limite, subvencion, beneficios";
+  "id, estado, tipo, titulo, actividades, responsabilidades, carreras, ciclo_min, habilidades_obligatorias, habilidades_deseables, bloques, horas_semana, fecha_inicio, duracion_meses, modalidad, ubigeo, direccion, dias_presenciales, vacantes, fecha_limite, subvencion, beneficios, actualizado_en";
 
 export type OfertaGuardada = Pick<
   Tables<"ofertas">,
   | "id" | "estado" | "tipo" | "titulo" | "actividades" | "responsabilidades" | "carreras" | "ciclo_min"
   | "habilidades_obligatorias" | "habilidades_deseables" | "bloques" | "horas_semana" | "fecha_inicio"
   | "duracion_meses" | "modalidad" | "ubigeo" | "direccion" | "dias_presenciales" | "vacantes" | "fecha_limite"
-  | "subvencion" | "beneficios"
+  | "subvencion" | "beneficios" | "actualizado_en"
 >;
 
 /** Lo que edita el formulario. Los números van como texto, igual que en los inputs. */

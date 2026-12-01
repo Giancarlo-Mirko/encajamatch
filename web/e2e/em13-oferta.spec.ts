@@ -56,6 +56,10 @@ test.describe("con Supabase", () => {
 
     await expect(page).toHaveURL(/\/organizacion\/ofertas$/);
     await expect(filaDe(page, titulo).getByText("Publicada", { exact: true })).toBeVisible();
+
+    // Next conserva oculta la página anterior: la siguiente "Nueva oferta" tiene que empezar vacía.
+    await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Nueva oferta" }).click();
+    await expect(page.getByRole("textbox", { name: "Título", exact: true })).toHaveValue("");
   });
 
   test("Dada una organización no verificada, cuando intenta publicar, entonces no puede y ve «Cuenta pendiente de verificación»", async ({
@@ -155,9 +159,13 @@ test.describe("con Supabase", () => {
     await page.getByRole("button", { name: "Guardar borrador" }).click();
     await expect(page).toHaveURL(/\/organizacion\/ofertas$/);
 
+    // Tras navegar dentro de la app, la página de alta sigue oculta en el DOM (Activity de Next):
+    // getByRole ignora lo oculto; getByLabel no.
     await page.getByRole("link", { name: `Editar ${titulo}` }).click();
-    await expect(page.getByLabel("Título", { exact: true })).toHaveValue(titulo);
-    await page.getByLabel("Título", { exact: true }).fill(`${titulo} (editada)`);
+    await expect(page.getByRole("heading", { level: 1, name: "Editar oferta" })).toBeVisible();
+    const campoTitulo = page.getByRole("textbox", { name: "Título", exact: true });
+    await expect(campoTitulo).toHaveValue(titulo);
+    await campoTitulo.fill(`${titulo} (editada)`);
     await page.getByRole("button", { name: "Guardar borrador" }).click();
 
     await expect(page).toHaveURL(/\/organizacion\/ofertas$/);
