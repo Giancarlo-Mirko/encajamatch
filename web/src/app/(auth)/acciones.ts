@@ -7,7 +7,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 export type EstadoFormulario = {
   error?: string;
   aviso?: string;
-  valores?: { nombre?: string; email?: string; rol?: string };
+  valores?: { nombre?: string; apellidos?: string; email?: string; rol?: string };
 };
 
 const CREDENCIALES_INCORRECTAS = "Correo o contraseña incorrectos";
@@ -50,19 +50,27 @@ export async function iniciarSesion(_: EstadoFormulario, datos: FormData): Promi
 
 export async function crearCuenta(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
   const nombre = String(datos.get("nombre") ?? "").trim();
+  const apellidos = String(datos.get("apellidos") ?? "").trim();
   const email = String(datos.get("email") ?? "").trim();
   const password = String(datos.get("password") ?? "");
   const rol = datos.get("rol");
-  const valores = { nombre, email, rol: typeof rol === "string" ? rol : undefined };
+  const valores = { nombre, apellidos, email, rol: typeof rol === "string" ? rol : undefined };
 
   // Se valida aquí aunque el formulario ya lo haga: la acción se puede llamar sin él.
   if (!esRolDeRegistro(rol)) return { error: "Elige si eres estudiante u organización.", valores };
-  if (!nombre || nombre.length > 120) return { error: "Escribe tu nombre (hasta 120 caracteres).", valores };
+  if (!nombre || !apellidos || nombre.length > 50 || apellidos.length > 50) {
+    return { error: "Escribe tu nombre y tus apellidos (hasta 50 caracteres cada uno).", valores };
+  }
   if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres.", valores };
+  if (password !== datos.get("confirmacion")) return { error: "Las contraseñas no coinciden.", valores };
 
   const supabase = await crearClienteServidor();
-  // El trigger de EM-2 crea el perfil con este rol y este nombre.
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { rol, nombre } } });
+  // El trigger de EM-2 crea el perfil con este rol. perfiles.nombre guarda el nombre completo.
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { rol, nombre: `${nombre} ${apellidos}` } },
+  });
   if (error) {
     const yaExiste = error.code === "user_already_exists" || error.code === "email_exists";
     return {

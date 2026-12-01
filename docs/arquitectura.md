@@ -119,7 +119,7 @@ encajamatch/
 Todas las tablas viven en el esquema `public`, con RLS activada.
 
 ```
-perfiles         id (= auth.users.id) · rol (estudiante | organizacion | admin) · nombre · creado_en
+perfiles         id (= auth.users.id) · rol (estudiante | organizacion | admin) · nombre · creado_en   -- nombre = "nombre apellidos"
 carreras         slug (pk) · nombre                              -- catálogo
 habilidades      slug (pk) · nombre                              -- catálogo
 ubigeos          codigo char(6) (pk, INEI: DDPPdd) · departamento · provincia · distrito · busqueda   -- catálogo de todo el Perú; busqueda va en minúsculas y sin tildes
