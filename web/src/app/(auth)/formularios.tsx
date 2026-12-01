@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type ComponentProps } from "react";
+import { useActionState, useId, useState, type ComponentProps } from "react";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +17,8 @@ export function FormularioLogin({ volver }: { volver?: string }) {
   return (
     <form action={accion} className="space-y-5">
       {volver && <input type="hidden" name="volver" value={volver} />}
-      <Campo id="email" etiqueta="Correo" type="email" autoComplete="email" defaultValue={estado.valores?.email} />
-      <Campo id="password" etiqueta="Contraseña" type="password" autoComplete="current-password" />
+      <Campo nombre="email" etiqueta="Correo" type="email" autoComplete="email" defaultValue={estado.valores?.email} />
+      <Campo nombre="password" etiqueta="Contraseña" type="password" autoComplete="current-password" />
       <Mensaje error={estado.error} />
       <Button type="submit" disabled={pendiente} className="h-11 w-full">
         {pendiente ? "Entrando…" : "Iniciar sesión"}
@@ -74,18 +74,18 @@ export function FormularioRegistro() {
         </div>
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Campo id="nombre" etiqueta="Nombre" autoComplete="given-name" maxLength={50} defaultValue={v?.nombre} />
+        <Campo nombre="nombre" etiqueta="Nombre" autoComplete="given-name" maxLength={50} defaultValue={v?.nombre} />
         <Campo
-          id="apellidos"
+          nombre="apellidos"
           etiqueta="Apellidos"
           autoComplete="family-name"
           maxLength={50}
           defaultValue={v?.apellidos}
         />
       </div>
-      <Campo id="email" etiqueta="Correo" type="email" autoComplete="email" defaultValue={v?.email} />
+      <Campo nombre="email" etiqueta="Correo" type="email" autoComplete="email" defaultValue={v?.email} />
       <Campo
-        id="password"
+        nombre="password"
         etiqueta="Contraseña"
         type="password"
         autoComplete="new-password"
@@ -93,7 +93,7 @@ export function FormularioRegistro() {
         ayuda="Mínimo 8 caracteres."
       />
       <Campo
-        id="confirmacion"
+        nombre="confirmacion"
         etiqueta="Confirmación de contraseña"
         type="password"
         autoComplete="new-password"
@@ -122,14 +122,19 @@ export function FormularioRegistro() {
   );
 }
 
-/** Los campos de contraseña llevan un botón de ojo (44 × 44 px) para mostrarla u ocultarla. */
+/**
+ * `nombre` es el name del campo. El id sale de useId(): Next conserva oculta la página anterior
+ * (<Activity>), y un id fijo como "email" quedaría repetido entre /login y /registro.
+ * Los campos de contraseña llevan un botón de ojo (44 × 44 px) para mostrarla u ocultarla.
+ */
 function Campo({
-  id,
+  nombre,
   etiqueta,
   ayuda,
   type,
   ...props
-}: { id: string; etiqueta: string; ayuda?: string } & ComponentProps<typeof Input>) {
+}: { nombre: string; etiqueta: string; ayuda?: string } & ComponentProps<typeof Input>) {
+  const id = useId();
   const [visible, setVisible] = useState(false);
   const esContrasena = type === "password";
   return (
@@ -138,7 +143,7 @@ function Campo({
       <div className="relative">
         <Input
           id={id}
-          name={id}
+          name={nombre}
           required
           type={esContrasena && visible ? "text" : type}
           className={cn("h-11 text-base", esContrasena && "pr-12")}

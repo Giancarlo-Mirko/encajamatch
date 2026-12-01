@@ -86,6 +86,21 @@ test("El botón del ojo muestra y oculta la contraseña", async ({ page }) => {
   await expect(page.getByLabel("Contraseña", { exact: true })).toHaveAttribute("type", "text");
 });
 
+test("al pasar de /registro a /login dentro de la app, no quedan ids repetidos", async ({ page }) => {
+  // Next conserva oculta la página anterior (<Activity>): un id fijo como "email" quedaría dos veces
+  // y la etiqueta "Correo" de /login apuntaría al campo oculto de /registro.
+  await page.goto("/registro");
+  await page.getByRole("link", { name: "Inicia sesión" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Iniciar sesión" })).toBeVisible();
+
+  const repetidos = await page.evaluate(() => {
+    const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    return ids.filter((id, i) => ids.indexOf(id) !== i);
+  });
+  expect(repetidos).toEqual([]);
+  await page.getByRole("textbox", { name: "Correo" }).fill("alguien@encajamatch.test");
+});
+
 test("el aviso del registro enlaza a la política de privacidad, con las secciones del CV y de visibilidad", async ({
   page,
 }) => {
