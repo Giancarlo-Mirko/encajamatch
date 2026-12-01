@@ -11,6 +11,39 @@ from functools import cache
 import config
 
 
+def _texto_lista(valor) -> str:
+    """Convierte campos de catálogo (o texto) a una lista legible y estable."""
+    if valor is None:
+        return ""
+    if isinstance(valor, (list, tuple, set)):
+        return ", ".join(str(elemento) for elemento in valor if elemento)
+    return str(valor)
+
+
+def texto_estudiante(est: dict) -> str:
+    """Arma el texto semántico del estudiante sin consultar ni incluir su perfil personal."""
+    partes = [
+        f"Carrera: {_texto_lista(est.get('carrera'))}",
+        f"Habilidades: {_texto_lista(est.get('habilidades'))}",
+        f"Presentación: {_texto_lista(est.get('presentacion'))}",
+        f"CV: {(est.get('cv_texto') or '')[:20_000]}",
+    ]
+    return "\n".join(parte for parte in partes if parte.split(": ", 1)[-1])
+
+
+def texto_oferta(oferta: dict) -> str:
+    """Arma el texto semántico de la oferta usando solo su contenido profesional."""
+    partes = [
+        f"Título: {_texto_lista(oferta.get('titulo'))}",
+        f"Actividades: {_texto_lista(oferta.get('actividades'))}",
+        f"Responsabilidades: {_texto_lista(oferta.get('responsabilidades'))}",
+        f"Carreras: {_texto_lista(oferta.get('carreras'))}",
+        f"Habilidades obligatorias: {_texto_lista(oferta.get('habilidades_obligatorias'))}",
+        f"Habilidades deseables: {_texto_lista(oferta.get('habilidades_deseables'))}",
+    ]
+    return "\n".join(parte for parte in partes if parte.split(": ", 1)[-1])
+
+
 def embedding(texto: str) -> list[float]:
     """Vector normalizado de config.DIMENSIONES números que representa el significado del texto."""
     if config.IA_MODO == "fake":
