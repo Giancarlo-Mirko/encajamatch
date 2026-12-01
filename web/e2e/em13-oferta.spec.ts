@@ -58,7 +58,8 @@ test.describe("con Supabase", () => {
     await expect(filaDe(page, titulo).getByText("Publicada", { exact: true })).toBeVisible();
 
     // Next conserva oculta la página anterior: la siguiente "Nueva oferta" tiene que empezar vacía.
-    await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Nueva oferta" }).click();
+    // (El botón del encabezado: en móvil, el indicador de Next en desarrollo tapa la barra inferior).
+    await page.getByRole("main").getByRole("link", { name: "Nueva oferta" }).click();
     await expect(page.getByRole("textbox", { name: "Título", exact: true })).toHaveValue("");
   });
 
