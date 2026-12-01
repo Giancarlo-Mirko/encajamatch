@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, type ComponentProps } from "react";
-import { CircleAlert } from "lucide-react";
+import { useActionState, useState, type ComponentProps } from "react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { crearCuenta, iniciarSesion, type EstadoFormulario } from "./acciones";
 
 const INICIAL: EstadoFormulario = {};
@@ -72,7 +73,16 @@ export function FormularioRegistro() {
           ))}
         </div>
       </fieldset>
-      <Campo id="nombre" etiqueta="Nombre" autoComplete="name" maxLength={120} defaultValue={v?.nombre} />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Campo id="nombre" etiqueta="Nombre" autoComplete="given-name" maxLength={50} defaultValue={v?.nombre} />
+        <Campo
+          id="apellidos"
+          etiqueta="Apellidos"
+          autoComplete="family-name"
+          maxLength={50}
+          defaultValue={v?.apellidos}
+        />
+      </div>
       <Campo id="email" etiqueta="Correo" type="email" autoComplete="email" defaultValue={v?.email} />
       <Campo
         id="password"
@@ -81,6 +91,13 @@ export function FormularioRegistro() {
         autoComplete="new-password"
         minLength={8}
         ayuda="Mínimo 8 caracteres."
+      />
+      <Campo
+        id="confirmacion"
+        etiqueta="Confirmación de contraseña"
+        type="password"
+        autoComplete="new-password"
+        minLength={8}
       />
       <Mensaje error={estado.error} aviso={estado.aviso} />
       <Button type="submit" disabled={pendiente} className="h-11 w-full">
@@ -105,23 +122,44 @@ export function FormularioRegistro() {
   );
 }
 
+/** Los campos de contraseña llevan un botón de ojo (44 × 44 px) para mostrarla u ocultarla. */
 function Campo({
   id,
   etiqueta,
   ayuda,
+  type,
   ...props
 }: { id: string; etiqueta: string; ayuda?: string } & ComponentProps<typeof Input>) {
+  const [visible, setVisible] = useState(false);
+  const esContrasena = type === "password";
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{etiqueta}</Label>
-      <Input
-        id={id}
-        name={id}
-        required
-        className="h-11 text-base"
-        aria-describedby={ayuda ? `${id}-ayuda` : undefined}
-        {...props}
-      />
+      <div className="relative">
+        <Input
+          id={id}
+          name={id}
+          required
+          type={esContrasena && visible ? "text" : type}
+          className={cn("h-11 text-base", esContrasena && "pr-12")}
+          aria-describedby={ayuda ? `${id}-ayuda` : undefined}
+          {...props}
+        />
+        {esContrasena && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Mostrar ${etiqueta.toLowerCase()}`}
+            aria-pressed={visible}
+            aria-controls={id}
+            onClick={() => setVisible(!visible)}
+            className="absolute inset-y-0 right-0 size-11 text-muted-foreground"
+          >
+            {visible ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+          </Button>
+        )}
+      </div>
       {ayuda && (
         <p id={`${id}-ayuda`} className="text-sm text-muted-foreground">
           {ayuda}

@@ -9,8 +9,18 @@ function correoNuevo(testInfo: TestInfo) {
 
 async function entrar(page: Page, email: string, password: string) {
   await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Contraseña").fill(password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
+}
+
+/** Llena el registro como estudiante; la confirmación se puede cambiar para probar que no coincide. */
+async function llenarRegistro(page: Page, email: string, confirmacion = CONTRASENA) {
+  await page.getByRole("radio", { name: "Soy estudiante" }).check();
+  await page.getByLabel("Nombre").fill("Estudiante");
+  await page.getByLabel("Apellidos").fill("De Prueba");
+  await page.getByLabel("Correo").fill(email);
+  await page.getByLabel("Contraseña", { exact: true }).fill(CONTRASENA);
+  await page.getByLabel("Confirmación de contraseña", { exact: true }).fill(confirmacion);
 }
 
 /** El título de una sección queda arriba de la pantalla: el enlace #id la encontró. */
@@ -41,6 +51,41 @@ test("Se puede usar a 360 px", async ({ page }, testInfo) => {
   }
 });
 
+test("Si las dos contraseñas no coinciden, no se crea la cuenta y ve «Las contraseñas no coinciden»", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/registro");
+  await llenarRegistro(page, correoNuevo(testInfo), "Otra123!");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+
+  await expect(page.getByText("Las contraseñas no coinciden.")).toBeVisible();
+  await expect(page).toHaveURL(/\/registro$/);
+  // Conserva lo escrito, salvo las contraseñas.
+  await expect(page.getByLabel("Apellidos")).toHaveValue("De Prueba");
+});
+
+test("El botón del ojo muestra y oculta la contraseña", async ({ page }) => {
+  await page.goto("/registro");
+  const contrasena = page.getByLabel("Contraseña", { exact: true });
+  const ojo = page.getByRole("button", { name: "Mostrar contraseña", exact: true });
+  await contrasena.fill("secreta123");
+  await expect(contrasena).toHaveAttribute("type", "password");
+
+  await ojo.click();
+  await expect(contrasena).toHaveAttribute("type", "text");
+  await expect(ojo).toHaveAttribute("aria-pressed", "true");
+  await expect(contrasena).toHaveValue("secreta123");
+  // Cada campo tiene su propio ojo: la confirmación sigue oculta.
+  await expect(page.getByLabel("Confirmación de contraseña", { exact: true })).toHaveAttribute("type", "password");
+
+  await ojo.click();
+  await expect(contrasena).toHaveAttribute("type", "password");
+
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(page.getByLabel("Contraseña", { exact: true })).toHaveAttribute("type", "text");
+});
+
 test("el aviso del registro enlaza a la política de privacidad, con las secciones del CV y de visibilidad", async ({
   page,
 }) => {
@@ -62,10 +107,7 @@ test.describe("con Supabase", () => {
     page,
   }, testInfo) => {
     await page.goto("/registro");
-    await page.getByRole("radio", { name: "Soy estudiante" }).check();
-    await page.getByLabel("Nombre").fill("Estudiante de prueba");
-    await page.getByLabel("Correo").fill(correoNuevo(testInfo));
-    await page.getByLabel("Contraseña").fill(CONTRASENA);
+    await llenarRegistro(page, correoNuevo(testInfo));
     await page.getByRole("button", { name: "Crear cuenta" }).click();
 
     await expect(page).toHaveURL(/\/estudiante\/perfil$/);

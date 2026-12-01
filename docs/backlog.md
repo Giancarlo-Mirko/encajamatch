@@ -296,11 +296,11 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 
 **Historia:** Como visitante, quiero registrarme como estudiante o como organización, para usar la plataforma según mi rol.
 
-**Incluye:** `/registro` (email, contraseña, nombre y rol), `/login`, cerrar sesión, la redirección al inicio de cada rol (o a `?volver=` si viene en la URL), el aviso de privacidad debajo del botón de registro (texto A) y la página `/privacidad` (texto E). Los textos están en [consentimientos.md](consentimientos.md).
+**Incluye:** `/registro` (nombre, apellidos, email, contraseña con su confirmación y rol), la opción de mostrar la contraseña, `/login`, cerrar sesión, la redirección al inicio de cada rol (o a `?volver=` si viene en la URL), el aviso de privacidad debajo del botón de registro (texto A) y la página `/privacidad` (texto E). Los textos están en [consentimientos.md](consentimientos.md).
 **No incluye:** login social ni recuperación de contraseña.
 
 **Cómo hacerlo:**
-1. `/registro`: nombre, correo, contraseña (mínimo 8 caracteres) y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre } } })`. El trigger de EM-2 crea el perfil.
+1. `/registro`: nombre y apellidos (dos campos, hasta 50 caracteres cada uno), correo, contraseña (mínimo 8 caracteres), confirmación de contraseña y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Cada campo de contraseña tiene un botón de ojo para mostrarla u ocultarla. Si las contraseñas no coinciden: "Las contraseñas no coinciden.". Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre: "<nombre> <apellidos>" } } })`. El trigger de EM-2 crea el perfil; `perfiles.nombre` guarda el nombre completo.
 2. Debajo del botón, el texto A de [consentimientos.md](consentimientos.md), con el enlace a `/privacidad`.
 3. `/login` con `signInWithPassword`. Ante cualquier error, el mismo mensaje: "Correo o contraseña incorrectos".
 4. Después de entrar: si la URL trae `?volver=` y es una ruta interna (empieza con `/`), ve ahí. Si no, al inicio de su rol: `/estudiante/perfil`, `/organizacion/perfil` o `/admin`.
@@ -313,6 +313,8 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Dado un visitante, cuando se registra como estudiante, entonces queda con rol `estudiante` y llega a `/estudiante/perfil`.
 - Dadas credenciales incorrectas, entonces ve "Correo o contraseña incorrectos", sin revelar qué dato falló.
 - El formulario no ofrece el rol admin.
+- Si las dos contraseñas no coinciden, no se crea la cuenta y ve «Las contraseñas no coinciden».
+- El botón del ojo muestra y oculta la contraseña.
 - Se puede usar a 360 px.
 
 ### EM-10 · Perfil de estudiante
