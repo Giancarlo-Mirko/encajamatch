@@ -9,7 +9,8 @@ const SUPABASE_CLAVE = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 /** Usuarios del seed (supabase/seed.sql). Todos con la misma contraseña. */
 export const USUARIOS = {
   estudiante: "estudiante1@encajamatch.test",
-  organizacion: "ong.educa@encajamatch.test",
+  organizacion: "ong.educa@encajamatch.test", // verificada
+  organizacionPendiente: "asociacion.verde@encajamatch.test", // sin verificar
   admin: "admin@encajamatch.test",
 } as const;
 export const CONTRASENA = "Prueba123!";

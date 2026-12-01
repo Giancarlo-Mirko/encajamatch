@@ -31,6 +31,7 @@ test.describe("con sesión", () => {
   const INICIOS: Record<RolDePrueba, { ruta: string; titulo: string }> = {
     estudiante: { ruta: "/estudiante/perfil", titulo: "Mi perfil" },
     organizacion: { ruta: "/organizacion/perfil", titulo: "Mi organización" },
+    organizacionPendiente: { ruta: "/organizacion/perfil", titulo: "Mi organización" },
     admin: { ruta: "/admin", titulo: "Administración" },
   };
 
