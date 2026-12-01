@@ -165,9 +165,9 @@ def test_extraer_texto_trunca_a_veinte_mil_caracteres(monkeypatch):
     assert len(cv.extraer_texto(pdf_bytes)) == 20_000
 
 
-def test_endpoint_procesa_cv_y_regenera_embedding(cliente, monkeypatch):
+def test_endpoint_ignora_cv_path_manipulado_y_descarga_solo_ruta_propia(cliente, monkeypatch):
     pdf_bytes = (RUTA_FIXTURES / "cv_texto.pdf").read_bytes()
-    supabase = instalar_supabase(monkeypatch, pdf_bytes)
+    supabase = instalar_supabase(monkeypatch, pdf_bytes, cv_path="otro-estudiante/cv.pdf")
 
     respuesta = cliente.post(
         "/api/cv/procesar",
@@ -189,6 +189,7 @@ def test_endpoint_procesa_cv_y_regenera_embedding(cliente, monkeypatch):
 def test_pdf_escaneado_responde_422_y_marca_error(cliente, monkeypatch):
     pdf_bytes = (RUTA_FIXTURES / "cv_imagen.pdf").read_bytes()
     supabase = instalar_supabase(monkeypatch, pdf_bytes)
+    supabase.datos["estudiantes"][0]["cv_texto"] = "Texto del CV anterior que ya fue reemplazado."
 
     respuesta = cliente.post(
         "/api/cv/procesar",

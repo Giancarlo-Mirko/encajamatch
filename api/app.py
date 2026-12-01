@@ -131,13 +131,14 @@ def endpoint_procesar_cv():
     if not estudiante or not estudiante.get("cv_path"):
         abort(404, description="Todavía no subiste tu CV.")
 
-    pdf_bytes = supabase.storage.from_("cvs").download(estudiante["cv_path"])
+    ruta_cv = f"{g.usuario['id']}/cv.pdf"
+    pdf_bytes = supabase.storage.from_("cvs").download(ruta_cv)
     try:
         texto = cv.extraer_texto(pdf_bytes)
     except cv.CvSinTexto as error:
-        supabase.table("estudiantes").update({"embedding_estado": "error"}).eq(
-            "id", g.usuario["id"]
-        ).execute()
+        supabase.table("estudiantes").update(
+            {"cv_texto": None, "embedding_estado": "error"}
+        ).eq("id", g.usuario["id"]).execute()
         abort(422, description=str(error))
 
     supabase.table("estudiantes").update(
