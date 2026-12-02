@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { CircleAlert, TriangleAlert } from "lucide-react";
+import { Campo, MensajeError, Opciones, Seccion } from "@/components/formulario";
 import { GrillaBloques } from "@/components/grilla-bloques";
 import { SelectorCatalogo, type OpcionCatalogo } from "@/components/selector-catalogo";
 import { SelectorUbicacion } from "@/components/selector-ubicacion";
@@ -13,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { regenerarEmbeddingOferta } from "@/lib/api";
 import { crearClienteNavegador } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 import {
   MODALIDADES,
   TIPOS,
@@ -458,123 +458,5 @@ export function FormularioOferta({ organizacionId, verificada, carreras, habilid
         )}
       </div>
     </form>
-  );
-}
-
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="space-y-5 rounded-xl border bg-card p-4 md:p-6">
-      <h2 className="text-lg font-semibold">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-/**
- * Etiqueta, control, ayuda y error. El control va dentro del <label>: así la asociación no depende
- * del id, que puede repetirse en la copia oculta de la página que conserva Next.
- */
-function Campo({
-  id,
-  etiqueta,
-  ayuda,
-  error,
-  combobox,
-  children,
-}: {
-  id: string;
-  etiqueta: string;
-  ayuda?: string;
-  error?: string;
-  /** Selector de cmdk: el input toma su nombre de la prop `etiqueta` del selector, no de este texto. */
-  combobox?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-1.5">
-      {combobox ? (
-        <>
-          <p className="text-sm leading-none font-medium" aria-hidden>
-            {etiqueta}
-          </p>
-          {children}
-        </>
-      ) : (
-        <label className="block space-y-1.5">
-          <span id={`${id}-etiqueta`} className="block text-sm leading-none font-medium">
-            {etiqueta}
-          </span>
-          {children}
-        </label>
-      )}
-      {ayuda && (
-        <p id={`${id}-ayuda`} className="text-sm text-muted-foreground">
-          {ayuda}
-        </p>
-      )}
-      <MensajeError id={`${id}-error`} texto={error} />
-    </div>
-  );
-}
-
-function MensajeError({ id, texto }: { id: string; texto?: string }) {
-  if (!texto) return null;
-  return (
-    <p id={id} className="flex items-center gap-1.5 text-sm text-destructive">
-      <CircleAlert className="size-4 shrink-0" aria-hidden />
-      {texto}
-    </p>
-  );
-}
-
-/** Opciones grandes con radios nativos, como el rol en el registro (EM-9). */
-function Opciones<T extends string>({
-  id,
-  nombre,
-  leyenda,
-  opciones,
-  valor,
-  onChange,
-  error,
-  columnas,
-}: {
-  id: string;
-  nombre: keyof DatosOferta;
-  leyenda: string;
-  opciones: Record<T, string>;
-  valor: T | "";
-  onChange: (valor: T) => void;
-  error?: string;
-  columnas: string;
-}) {
-  const entradas = Object.entries(opciones) as [T, string][];
-  return (
-    <fieldset
-      className="space-y-2"
-      aria-invalid={error ? true : undefined}
-      aria-describedby={error ? `${id}-error` : undefined}
-    >
-      <legend className="mb-2 text-sm font-medium">{leyenda}</legend>
-      <div className={cn("grid gap-2", columnas)}>
-        {entradas.map(([clave, texto], i) => (
-          <label
-            key={clave}
-            className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-colors has-checked:border-primary has-checked:bg-secondary has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
-          >
-            <input
-              type="radio"
-              id={i === 0 ? id : undefined}
-              name={nombre}
-              value={clave}
-              checked={valor === clave}
-              onChange={() => onChange(clave)}
-              className="size-5 shrink-0 accent-primary"
-            />
-            {texto}
-          </label>
-        ))}
-      </div>
-      <MensajeError id={`${id}-error`} texto={error} />
-    </fieldset>
   );
 }

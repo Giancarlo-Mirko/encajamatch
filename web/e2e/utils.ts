@@ -21,6 +21,26 @@ export type RolDePrueba = keyof typeof USUARIOS;
  * al navegador las mismas cookies que dejaría la app.
  */
 export async function iniciarSesion(page: Page, rol: RolDePrueba) {
+  await copiarSesion(page, `como ${rol}`, (auth) =>
+    auth.signInWithPassword({ email: USUARIOS[rol], password: CONTRASENA }),
+  );
+}
+
+/**
+ * Crea un estudiante nuevo, sin perfil, e inicia sesión con él. Para los tests que guardan datos:
+ * así no dependen del seed ni de otros tests.
+ */
+export async function registrarEstudiante(page: Page) {
+  const email = `e2e.${test.info().project.name}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@encajamatch.test`;
+  await copiarSesion(page, "con un estudiante nuevo", (auth) =>
+    auth.signUp({ email, password: CONTRASENA, options: { data: { rol: "estudiante", nombre: "Estudiante De Prueba" } } }),
+  );
+}
+
+type Auth = ReturnType<typeof createServerClient>["auth"];
+
+/** Abre la sesión contra Supabase y copia al navegador las mismas cookies que dejaría la app. */
+async function copiarSesion(page: Page, quien: string, entrar: (auth: Auth) => Promise<{ error: Error | null }>) {
   const cookies: { name: string; value: string }[] = [];
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_CLAVE, {
     cookies: {
@@ -28,8 +48,8 @@ export async function iniciarSesion(page: Page, rol: RolDePrueba) {
       setAll: (nuevas) => nuevas.forEach(({ name, value }) => cookies.push({ name, value })),
     },
   });
-  const { error } = await supabase.auth.signInWithPassword({ email: USUARIOS[rol], password: CONTRASENA });
-  if (error) throw new Error(`No se pudo iniciar sesión como ${rol}: ${error.message}`);
+  const { error } = await entrar(supabase.auth);
+  if (error) throw new Error(`No se pudo iniciar sesión ${quien}: ${error.message}`);
 
   const baseURL = test.info().project.use.baseURL!;
   await page.context().addCookies(cookies.map((c) => ({ ...c, url: baseURL })));
