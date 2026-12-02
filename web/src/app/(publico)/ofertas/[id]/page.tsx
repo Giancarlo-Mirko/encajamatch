@@ -7,10 +7,11 @@ import { BadgeCheck } from "lucide-react";
 import { Seccion } from "@/components/formulario";
 import { GrillaBloques } from "@/components/grilla-bloques";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { MODALIDADES, TIPOS } from "@/app/organizacion/ofertas/oferta";
 import { usuarioActual } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { Postular } from "./postular";
 
 /**
  * Lee la oferta con la sesión de quien la pide: la RLS (EM-2) solo deja ver las publicadas,
@@ -56,6 +57,7 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
     nombres(supabase, "habilidades", [...oferta.habilidades_obligatorias, ...oferta.habilidades_deseables]),
     nombres(supabase, "carreras", oferta.carreras),
   ]);
+  const estudiante = usuario?.rol === "estudiante" ? await datosParaPostular(supabase, usuario.id, oferta.id) : null;
   const ubigeo = oferta.ubigeos;
   const chips = [
     oferta.tipo && TIPOS[oferta.tipo],
@@ -87,7 +89,7 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
             ))}
           </ul>
         )}
-        {/* La organización y el admin no postulan (EM-22). */}
+        {/* La organización y el admin no postulan. */}
         {!usuario ? (
           <Link
             href={`/login?volver=${encodeURIComponent(`/ofertas/${oferta.id}`)}`}
@@ -96,11 +98,15 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
             Postular
           </Link>
         ) : (
-          usuario.rol === "estudiante" && (
-            // ponytail: sin acción hasta EM-22, que conecta la postulación a este botón.
-            <Button type="button" className="h-11 w-full sm:w-auto sm:px-8">
-              Postular
-            </Button>
+          estudiante && (
+            <Postular
+              estudianteId={usuario.id}
+              ofertaId={oferta.id}
+              titulo={oferta.titulo}
+              tieneCv={Boolean(estudiante.cv)}
+              yaPostulo={estudiante.postulo}
+              vencida={Boolean(oferta.fecha_limite && oferta.fecha_limite < hoyEnLima())}
+            />
           )
         )}
       </header>
@@ -159,6 +165,22 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
 }
 
 type Cliente = Awaited<ReturnType<typeof crearClienteServidor>>;
+
+/** EM-22: si tiene CV y si ya postuló a esta oferta. */
+async function datosParaPostular(supabase: Cliente, estudianteId: string, ofertaId: string) {
+  const [{ data: fila }, { count }] = await Promise.all([
+    supabase.from("estudiantes").select("cv_path").eq("id", estudianteId).maybeSingle(),
+    supabase
+      .from("postulaciones")
+      .select("id", { count: "exact", head: true })
+      .eq("estudiante_id", estudianteId)
+      .eq("oferta_id", ofertaId),
+  ]);
+  return { cv: fila?.cv_path ?? null, postulo: (count ?? 0) > 0 };
+}
+
+/** "2026-12-02": la fecha de hoy en Lima, comparable con fecha_limite. */
+const hoyEnLima = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
 
 /** Nombres del catálogo por slug: la oferta guarda slugs. */
 async function nombres(supabase: Cliente, tabla: "habilidades" | "carreras", slugs: string[]) {
