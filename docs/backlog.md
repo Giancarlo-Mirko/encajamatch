@@ -25,7 +25,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 y EM-33 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32, EM-33 y EM-34 |
 
 ### Día a día
 
@@ -59,7 +59,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | Épica | Tickets |
 |-------|---------|
 | E0 · Fundación | EM-1 a EM-8 |
-| E1 · Usuarios | EM-9 a EM-12 y EM-33 |
+| E1 · Usuarios | EM-9 a EM-12, EM-33 y EM-34 |
 | E2 · Ofertas | EM-13 a EM-15 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
@@ -420,6 +420,30 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Con la contraseña actual incorrecta, la contraseña no cambia y ve «La contraseña actual no es correcta».
 - Después de cambiarla, inicia sesión con la nueva y ya no con la anterior.
 - Se puede usar a 360 px.
+
+### EM-34 · Qué tan completo está el perfil
+**Área:** web · **Prioridad:** Debería · **Sprint:** 2 · **Depende de:** EM-10 · **Toca:** `web/src/app/estudiante/perfil/`
+
+**Objetivo:** Al terminar, el estudiante ve qué tan completo está su perfil y qué le falta, y entiende que completarlo mejora sus recomendaciones.
+
+**Historia:** Como estudiante, quiero saber qué le falta a mi perfil, para recibir mejores recomendaciones.
+
+**Incluye:** una barra con el porcentaje, que va de rojo a verde, y la lista de lo que falta, arriba de `/estudiante/perfil`. Cuenta seis partes con el mismo peso: los datos obligatorios del perfil guardados, las habilidades, la ubicación, las horas por semana, la presentación y el CV (`cv_path`).
+**No incluye:** el DNI ni otros datos personales (descartado, ver [cambios-de-alcance.md](cambios-de-alcance.md)), ni mostrar el porcentaje a las organizaciones.
+
+**Cómo hacerlo:**
+1. En `perfil.ts`, una función pura `completitud(datos, tieneCv)` que devuelve el porcentaje y la lista de lo que falta. La página lee también `cv_path`.
+2. Un componente con la barra y el texto. El porcentaje va en texto, no solo en color: «Tu perfil está al 67 %. Complétalo para recibir mejores recomendaciones. Te falta: tu CV y tu presentación.». Con todo: «Tu perfil está completo.». Cada cosa que falta enlaza a su campo, y la del CV a `/estudiante/cv`.
+3. El mensaje tiene que ser cierto: las habilidades, la presentación y el CV entran en el embedding, y la ubicación y las horas en los filtros. No digas que la organización "valida" o "verifica" al estudiante.
+4. La barra se actualiza al guardar, sin recargar la página.
+5. `e2e/em34-perfil-completo.spec.ts`, con un usuario nuevo por test (`registrarEstudiante`).
+
+**Criterios:**
+- Dado un estudiante nuevo, entonces ve la barra en 0 % y la lista de lo que le falta.
+- Cuando guarda su presentación, el porcentaje sube sin recargar la página.
+- Con todo completo, la barra está en verde y dice «Tu perfil está completo».
+- El porcentaje se lee en texto, no solo por el color.
+- Se ve a 360 px sin scroll horizontal.
 
 ---
 

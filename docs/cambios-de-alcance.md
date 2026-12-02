@@ -2,7 +2,7 @@
 
 El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de verdad. Este registro dice **qué cambió, por qué y en qué PR**, para no perder la trazabilidad.
 
-**Cuándo se anota:** cuando se agrega un ticket, cambia un criterio o se corrige un paso del backlog. No se anotan las correcciones de redacción.
+**Cuándo se anota:** cuando se agrega un ticket, cambia un criterio, se corrige un paso del backlog o se descarta un pedido. No se anotan las correcciones de redacción.
 
 **Cómo se anota:** el cambio de alcance va en el backlog y en este registro, en el mismo PR. Después se sincroniza Jira.
 
@@ -16,3 +16,5 @@ El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de
 | C-06 | 1 dic | EM-10, EM-12 | Guardar con `insert` y `update`, no con `upsert`: el `upsert` pide UPDATE sobre `id`, que los permisos por columna no dan | Implementación de EM-10 (#24) | #26 |
 | C-07 | 1 dic | EM-9 | El nombre y los apellidos solo aceptan letras (con tildes y ñ), espacios, apóstrofo y guion | Pruebas del LT | #26 |
 | C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #26 |
+| C-09 | 2 dic | EM-34 (nuevo) | Barra de perfil completo, de rojo a verde, con lo que falta. El mensaje dice que mejora las recomendaciones, no que la organización valida al estudiante | Pedido del LT | #27 |
+| C-10 | 2 dic | — (descartado) | Guardar el DNI en el perfil. No se puede verificar con RENIEC, no sirve para el matching y es un dato personal más (Ley 29733); el texto B ya le pide al estudiante no incluirlo en el CV | Pedido del LT | #27 |
