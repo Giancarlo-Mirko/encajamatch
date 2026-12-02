@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { cache, Suspense, type ReactNode } from "react";
 import { BadgeCheck } from "lucide-react";
 import { Seccion } from "@/components/formulario";
@@ -17,6 +18,8 @@ import { crearClienteServidor } from "@/lib/supabase/server";
  * (metadata y página) en la misma petición.
  */
 const cargarOferta = cache(async (id: string) => {
+  // Supabase compara la expiración del token con la hora: sin esto, Next falla al prerenderizar con sesión.
+  await connection();
   const supabase = await crearClienteServidor();
   const { data } = await supabase
     .from("ofertas")
