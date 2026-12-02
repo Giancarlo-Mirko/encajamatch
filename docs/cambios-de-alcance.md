@@ -13,6 +13,6 @@ El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de
 | C-03 | 30 nov | EM-32 | La medición se compara con una línea base sin IA | Revisión del LT | #14 |
 | C-04 | 30 nov | EM-9 | Registro con apellidos aparte, confirmación de contraseña y botón para mostrarla | Pedido del LT | #17 |
 | C-05 | 1 dic | EM-32 | Si la medición no llega, probar los nombres del catálogo en vez de los slugs al vectorizar | Revisión del PR de EM-17 (#19) | #22 |
-| C-06 | 1 dic | EM-10, EM-12 | Guardar con `insert` y `update`, no con `upsert`: el `upsert` pide UPDATE sobre `id`, que los permisos por columna no dan | Implementación de EM-10 (#24) | #25 |
-| C-07 | 1 dic | EM-9 | El nombre y los apellidos solo aceptan letras (con tildes y ñ), espacios, apóstrofo y guion | Pruebas del LT | #25 |
-| C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #25 |
+| C-06 | 1 dic | EM-10, EM-12 | Guardar con `insert` y `update`, no con `upsert`: el `upsert` pide UPDATE sobre `id`, que los permisos por columna no dan | Implementación de EM-10 (#24) | #26 |
+| C-07 | 1 dic | EM-9 | El nombre y los apellidos solo aceptan letras (con tildes y ñ), espacios, apóstrofo y guion | Pruebas del LT | #26 |
+| C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #26 |
