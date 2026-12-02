@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { exigirRol } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { FormularioPerfil } from "./formulario-perfil";
@@ -20,6 +21,13 @@ export default async function Pagina() {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Mi perfil</h1>
         <p className="text-muted-foreground">Con estos datos te recomendamos las ofertas que encajan contigo.</p>
+        <p className="text-sm text-muted-foreground">
+          ¿Tienes tu CV en PDF?{" "}
+          <Link href="/estudiante/cv" className="font-medium text-primary underline-offset-4 hover:underline">
+            Sube tu CV
+          </Link>{" "}
+          para que las recomendaciones consideren tu experiencia.
+        </p>
       </div>
       <FormularioPerfil
         estudianteId={usuario.id}

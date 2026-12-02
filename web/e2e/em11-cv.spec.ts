@@ -32,6 +32,13 @@ async function comoEstudiante() {
   return { supabase, id: data.user.id };
 }
 
+test("desde el perfil se llega a la página del CV", async ({ page }) => {
+  await page.goto("/estudiante/perfil");
+  await page.getByRole("link", { name: "Sube tu CV" }).click();
+  await expect(page).toHaveURL(/\/estudiante\/cv$/);
+  await expect(page.getByRole("heading", { name: "Mi CV", level: 1 })).toBeVisible();
+});
+
 test("Sin el consentimiento marcado, el botón de subir está deshabilitado", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Subir CV" })).toBeDisabled();
   await expect(selector(page)).toBeDisabled();
