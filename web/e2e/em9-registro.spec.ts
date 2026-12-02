@@ -1,4 +1,5 @@
 /** EM-9 · Registro e inicio de sesión con rol. Un test por criterio de docs/backlog.md, más lo que pide "Incluye". */
+import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { CONTRASENA, USUARIOS, iniciarSesion, requiereSupabase, sinScrollHorizontal } from "./utils";
 
@@ -62,6 +63,25 @@ test("Si las dos contraseñas no coinciden, no se crea la cuenta y ve «Las cont
   await expect(page).toHaveURL(/\/registro$/);
   // Conserva lo escrito, salvo las contraseñas.
   await expect(page.getByLabel("Apellidos")).toHaveValue("De Prueba");
+});
+
+test("Si el nombre o los apellidos tienen números o símbolos, no se crea la cuenta y ve «Usa solo letras en tu nombre y apellidos»", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/registro");
+  await llenarRegistro(page, correoNuevo(testInfo));
+  for (const [nombre, apellidos] of [
+    ["Ana2", "De Prueba"],
+    ["Estudiante", "De Prueba!"],
+  ]) {
+    await page.getByLabel("Nombre").fill(nombre);
+    await page.getByLabel("Apellidos").fill(apellidos);
+    await page.getByLabel("Contraseña", { exact: true }).fill(CONTRASENA);
+    await page.getByLabel("Confirmación de contraseña", { exact: true }).fill(CONTRASENA);
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page.getByText("Usa solo letras en tu nombre y apellidos.")).toBeVisible();
+    await expect(page).toHaveURL(/\/registro$/);
+  }
 });
 
 test("El botón del ojo muestra y oculta la contraseña", async ({ page }) => {
@@ -128,6 +148,23 @@ test.describe("con Supabase", () => {
     await expect(page).toHaveURL(/\/estudiante\/perfil$/);
     // La sección de estudiante solo se muestra con rol estudiante: con otro rol, ControlDeRol redirigiría.
     await expect(page.getByRole("heading", { level: 1, name: "Mi perfil" })).toBeVisible();
+  });
+
+  test("acepta tildes, ñ, apóstrofo y guion, y junta los espacios repetidos", async ({ page }, testInfo) => {
+    const email = correoNuevo(testInfo);
+    await page.goto("/registro");
+    await llenarRegistro(page, email);
+    await page.getByLabel("Nombre").fill("María   José");
+    await page.getByLabel("Apellidos").fill("O’Connor-Ñúñez");
+    await page.getByRole("button", { name: "Crear cuenta" }).click();
+    await expect(page).toHaveURL(/\/estudiante\/perfil$/);
+
+    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      auth: { persistSession: false },
+    });
+    const { data } = await supabase.auth.signInWithPassword({ email, password: CONTRASENA });
+    const { data: perfil } = await supabase.from("perfiles").select("nombre").eq("id", data.user!.id).single();
+    expect(perfil?.nombre).toBe("María José O’Connor-Ñúñez");
   });
 
   test("Dadas credenciales incorrectas, entonces ve «Correo o contraseña incorrectos», sin revelar qué dato falló", async ({

@@ -12,6 +12,17 @@ export type EstadoFormulario = {
 
 const CREDENCIALES_INCORRECTAS = "Correo o contraseña incorrectos";
 
+/** Junta los espacios repetidos. NFC une la tilde suelta que mandan algunos teclados (e + ´ → é). */
+function limpiar(texto: FormDataEntryValue | null) {
+  return String(texto ?? "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Letras de cualquier idioma (con tildes y ñ), espacios, apóstrofo y guion; al menos una letra. */
+const esNombre = (texto: string) => /^[\p{L} '’-]+$/u.test(texto) && /\p{L}/u.test(texto);
+
 /** El admin nunca se elige al registrarse: se asigna por SQL (EM-2). */
 function esRolDeRegistro(rol: unknown): rol is "estudiante" | "organizacion" {
   return rol === "estudiante" || rol === "organizacion";
@@ -49,8 +60,8 @@ export async function iniciarSesion(_: EstadoFormulario, datos: FormData): Promi
 }
 
 export async function crearCuenta(_: EstadoFormulario, datos: FormData): Promise<EstadoFormulario> {
-  const nombre = String(datos.get("nombre") ?? "").trim();
-  const apellidos = String(datos.get("apellidos") ?? "").trim();
+  const nombre = limpiar(datos.get("nombre"));
+  const apellidos = limpiar(datos.get("apellidos"));
   const email = String(datos.get("email") ?? "").trim();
   const password = String(datos.get("password") ?? "");
   const rol = datos.get("rol");
@@ -61,6 +72,7 @@ export async function crearCuenta(_: EstadoFormulario, datos: FormData): Promise
   if (!nombre || !apellidos || nombre.length > 50 || apellidos.length > 50) {
     return { error: "Escribe tu nombre y tus apellidos (hasta 50 caracteres cada uno).", valores };
   }
+  if (!esNombre(nombre) || !esNombre(apellidos)) return { error: "Usa solo letras en tu nombre y apellidos.", valores };
   if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres.", valores };
   if (password !== datos.get("confirmacion")) return { error: "Las contraseñas no coinciden.", valores };
 
