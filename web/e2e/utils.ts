@@ -28,13 +28,14 @@ export async function iniciarSesion(page: Page, rol: RolDePrueba) {
 
 /**
  * Crea un estudiante nuevo, sin perfil, e inicia sesión con él. Para los tests que guardan datos:
- * así no dependen del seed ni de otros tests.
+ * así no dependen del seed ni de otros tests. Devuelve su correo (la contraseña es CONTRASENA).
  */
 export async function registrarEstudiante(page: Page) {
   const email = `e2e.${test.info().project.name}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@encajamatch.test`;
   await copiarSesion(page, "con un estudiante nuevo", (auth) =>
     auth.signUp({ email, password: CONTRASENA, options: { data: { rol: "estudiante", nombre: "Estudiante De Prueba" } } }),
   );
+  return email;
 }
 
 type Auth = ReturnType<typeof createServerClient>["auth"];
