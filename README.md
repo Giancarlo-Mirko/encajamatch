@@ -13,7 +13,8 @@ Grupo 11 · Curso de Desarrollo de Software con IA · Jira: `EM` · Del 30 nov a
 | [docs/vision.md](docs/vision.md) | Problema, objetivo, resultado esperado y alcance del MVP |
 | [docs/arquitectura.md](docs/arquitectura.md) | Componentes, decisiones, carpetas, modelo de datos, seguridad, matching y despliegue |
 | [docs/flujo-de-trabajo.md](docs/flujo-de-trabajo.md) | Git Flow, ciclo de un ticket, revisión de PR y Definición de Hecho |
-| [docs/backlog.md](docs/backlog.md) | Los 25 tickets con su alcance, criterios, prioridad y sprint |
+| [docs/backlog.md](docs/backlog.md) | Los tickets con su alcance, criterios, prioridad y sprint |
+| [docs/cambios-de-alcance.md](docs/cambios-de-alcance.md) | Qué cambió en el alcance, por qué y en qué PR |
 | [docs/consentimientos.md](docs/consentimientos.md) | Textos de consentimiento y la política de privacidad que usa la web |
 | [docs/diseno.md](docs/diseno.md) | Guía visual: colores, fuente, logo y patrones de pantalla |
 | [AGENTS.md](AGENTS.md) | Reglas que siguen los agentes de IA en este repo |

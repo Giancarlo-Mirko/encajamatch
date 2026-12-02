@@ -1,0 +1,18 @@
+# Cambios de alcance
+
+El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de verdad. Este registro dice **qué cambió, por qué y en qué PR**, para no perder la trazabilidad.
+
+**Cuándo se anota:** cuando se agrega un ticket, cambia un criterio o se corrige un paso del backlog. No se anotan las correcciones de redacción.
+
+**Cómo se anota:** el cambio de alcance va en el backlog y en este registro, en el mismo PR. Después se sincroniza Jira.
+
+| # | Fecha | Tickets | Cambio | Origen | PR |
+|---|-------|---------|--------|--------|----|
+| C-01 | 30 nov | EM-32 (nuevo) | Ticket para activar la IA real y medir el matching. Los tickets quedan independientes o en dos cadenas | Planificación del LT | #11 |
+| C-02 | 30 nov | EM-8 | El set de evaluación y sus trampas tienen que pasar los filtros duros | Revisión del LT | #13 |
+| C-03 | 30 nov | EM-32 | La medición se compara con una línea base sin IA | Revisión del LT | #14 |
+| C-04 | 30 nov | EM-9 | Registro con apellidos aparte, confirmación de contraseña y botón para mostrarla | Pedido del LT | #17 |
+| C-05 | 1 dic | EM-32 | Si la medición no llega, probar los nombres del catálogo en vez de los slugs al vectorizar | Revisión del PR de EM-17 (#19) | #22 |
+| C-06 | 1 dic | EM-10, EM-12 | Guardar con `insert` y `update`, no con `upsert`: el `upsert` pide UPDATE sobre `id`, que los permisos por columna no dan | Implementación de EM-10 (#24) | #26 |
+| C-07 | 1 dic | EM-9 | El nombre y los apellidos solo aceptan letras (con tildes y ñ), espacios, apóstrofo y guion | Pruebas del LT | #26 |
+| C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #26 |

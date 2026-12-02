@@ -18,12 +18,14 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 
 **Al crear los tickets en Jira:** crea primero las 25 tareas **en este orden** (EM-1 … EM-25) y **después** las épicas. Así las claves coinciden con este documento, porque en Jira las épicas también consumen una clave.
 
+**Cambios de alcance:** cada ticket nuevo o cambio de alcance queda anotado en [cambios-de-alcance.md](cambios-de-alcance.md), con su motivo y su PR.
+
 ## Plan de sprints
 
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25 y EM-32 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 y EM-33 |
 
 ### Día a día
 
@@ -57,7 +59,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | Épica | Tickets |
 |-------|---------|
 | E0 · Fundación | EM-1 a EM-8 |
-| E1 · Usuarios | EM-9 a EM-12 |
+| E1 · Usuarios | EM-9 a EM-12 y EM-33 |
 | E2 · Ofertas | EM-13 a EM-15 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
@@ -300,7 +302,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **No incluye:** login social ni recuperación de contraseña.
 
 **Cómo hacerlo:**
-1. `/registro`: nombre y apellidos (dos campos, hasta 50 caracteres cada uno), correo, contraseña (mínimo 8 caracteres), confirmación de contraseña y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Cada campo de contraseña tiene un botón de ojo para mostrarla u ocultarla. Si las contraseñas no coinciden: "Las contraseñas no coinciden.". Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre: "<nombre> <apellidos>" } } })`. El trigger de EM-2 crea el perfil; `perfiles.nombre` guarda el nombre completo.
+1. `/registro`: nombre y apellidos (dos campos, hasta 50 caracteres cada uno, solo letras con tildes y ñ, espacios, apóstrofo y guion; los espacios repetidos se juntan), correo, contraseña (mínimo 8 caracteres), confirmación de contraseña y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Cada campo de contraseña tiene un botón de ojo para mostrarla u ocultarla. Si las contraseñas no coinciden: "Las contraseñas no coinciden.". Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre: "<nombre> <apellidos>" } } })`. El trigger de EM-2 crea el perfil; `perfiles.nombre` guarda el nombre completo.
 2. Debajo del botón, el texto A de [consentimientos.md](consentimientos.md), con el enlace a `/privacidad`.
 3. `/login` con `signInWithPassword`. Ante cualquier error, el mismo mensaje: "Correo o contraseña incorrectos".
 4. Después de entrar: si la URL trae `?volver=` y es una ruta interna (empieza con `/`), ve ahí. Si no, al inicio de su rol: `/estudiante/perfil`, `/organizacion/perfil` o `/admin`.
@@ -315,6 +317,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - El formulario no ofrece el rol admin.
 - Si las dos contraseñas no coinciden, no se crea la cuenta y ve «Las contraseñas no coinciden».
 - El botón del ojo muestra y oculta la contraseña.
+- Si el nombre o los apellidos tienen números o símbolos, no se crea la cuenta y ve «Usa solo letras en tu nombre y apellidos».
 - Se puede usar a 360 px.
 
 ### EM-10 · Perfil de estudiante
@@ -328,7 +331,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **No incluye:** CV (EM-11) ni recomendaciones (EM-20).
 
 **Cómo hacerlo:**
-1. `/estudiante/perfil` carga su fila de `estudiantes` (si no existe, el formulario sale vacío) y guarda con `upsert`.
+1. `/estudiante/perfil` carga su fila de `estudiantes` (si no existe, el formulario sale vacío). Guarda con `insert` la primera vez y con `update` después: el `upsert` pide permiso de UPDATE sobre `id`, y los permisos por columna de EM-2 no lo dan.
 2. El formulario tiene estas secciones:
    - **Académico:** carrera (del catálogo) y ciclo, de 1 a 12.
    - **Habilidades:** selección múltiple con búsqueda. Las elegidas se muestran como chips.
@@ -385,7 +388,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **Cómo hacerlo:**
 1. `/organizacion/perfil`: nombre, tipo (empresa u ONG, como dos opciones), RUC opcional (`inputMode="numeric"`, exactamente 11 dígitos) y descripción.
 2. La casilla de compromiso (texto D de [consentimientos.md](consentimientos.md)) es obligatoria y guarda `compromiso_datos_en`.
-3. Guarda con `upsert` en `organizaciones`, usando `id = user.id`.
+3. Guarda en `organizaciones` con `id = user.id`: `insert` la primera vez y `update` después. No uses `upsert`: pide permiso de UPDATE sobre `id`, y los permisos por columna de EM-2 no lo dan (responde 42501).
 4. Mientras `verificada = false`, muestra el aviso "Cuenta pendiente de verificación", con el color de aviso y un ícono. Cuando ya está verificada, muestra "Organización verificada".
 5. `e2e/em12-perfil-organizacion.spec.ts`. El caso de `verificada` ya lo cubre el test de pgTAP de EM-2, así que no hace falta repetirlo.
 
@@ -394,6 +397,29 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Si escribe un RUC, debe tener 11 dígitos.
 - Sin marcar el compromiso de uso de datos, no se puede guardar el perfil.
 - Una organización no puede marcarse a sí misma como verificada (lo comprueba la RLS de EM-2).
+
+### EM-33 · Mi cuenta: nombre y contraseña
+**Área:** web · **Prioridad:** Debería · **Sprint:** 2 · **Depende de:** EM-9 · **Toca:** `web/src/components/datos-de-cuenta.tsx` y las páginas de perfil de estudiante y de organización (solo para mostrarlo)
+
+**Objetivo:** Al terminar, cualquier usuario corrige su nombre y cambia su contraseña sin pedírselo al equipo.
+
+**Historia:** Como usuario, quiero corregir mi nombre y cambiar mi contraseña, para mantener mi cuenta al día y segura.
+
+**Incluye:** editar el nombre completo (`perfiles.nombre`, que ya tiene permiso de UPDATE desde EM-2) y cambiar la contraseña, para estudiantes y organizaciones.
+**No incluye:** cambiar el correo (Supabase lo confirma por correo, y esa confirmación está desactivada para la demo) ni recuperar la contraseña (fuera del MVP, [visión](vision.md)).
+
+**Cómo hacerlo:**
+1. `src/components/datos-de-cuenta.tsx`: una sección "Mi cuenta" con dos formularios, "Nombre y apellidos" y "Cambiar contraseña". Se muestra al final de `/estudiante/perfil` y de `/organizacion/perfil`, después del formulario del perfil.
+2. Nombre: un solo campo de hasta 101 caracteres, con la misma validación que el registro (EM-9). Guarda con `update` en `perfiles`.
+3. Contraseña: la actual, la nueva (mínimo 8 caracteres) y su confirmación, con el botón del ojo de EM-9. Comprueba la actual con `signInWithPassword` y después llama a `supabase.auth.updateUser({ password })`.
+4. `e2e/em33-mi-cuenta.spec.ts`, con un usuario nuevo por test (`registrarEstudiante` de `e2e/utils.ts`).
+
+**Criterios:**
+- Dado un estudiante o una organización, cuando cambia su nombre y guarda, entonces lo ve actualizado al volver a entrar.
+- Un nombre con números o símbolos no se guarda, y ve el motivo.
+- Con la contraseña actual incorrecta, la contraseña no cambia y ve «La contraseña actual no es correcta».
+- Después de cambiarla, inicia sesión con la nueva y ya no con la anterior.
+- Se puede usar a 360 px.
 
 ---
 
