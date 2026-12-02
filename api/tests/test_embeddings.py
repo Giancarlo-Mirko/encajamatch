@@ -254,6 +254,7 @@ def test_fallo_de_ia_marca_error_y_borra_cache(cliente, monkeypatch):
     )
 
     assert respuesta.status_code == 503
+    assert respuesta.get_json() == {"error": "No pudimos actualizar tus recomendaciones; reintenta en unos minutos."}
     assert datos["estudiantes"][0]["embedding_estado"] == "error"
     assert datos["explicaciones"] == []
 
