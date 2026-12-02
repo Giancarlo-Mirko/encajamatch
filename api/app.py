@@ -18,7 +18,7 @@ MENSAJES = {
     403: "No tienes permiso para esta acción.",
     404: "No encontramos lo que buscas.",
     405: "Método no permitido.",
-    503: "La IA no está disponible ahora; inténtalo más tarde.",
+    503: "No pudimos actualizar tus recomendaciones; reintenta en unos minutos.",  # IaNoDisponible del contrato
 }
 
 api = Blueprint("api", __name__, url_prefix="/api")
