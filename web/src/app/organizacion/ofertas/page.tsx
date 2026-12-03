@@ -22,7 +22,7 @@ export default async function Pagina() {
     supabase.from("organizaciones").select("id").eq("id", usuario.id).maybeSingle(),
     supabase
       .from("ofertas")
-      .select("id, titulo, estado, tipo, fecha_limite")
+      .select("id, titulo, estado, tipo, fecha_limite, postulaciones(count)") // la RLS solo cuenta las de ofertas propias
       .eq("organizacion_id", usuario.id)
       .order("actualizado_en", { ascending: false }),
   ]);
@@ -51,8 +51,8 @@ export default async function Pagina() {
       ) : (
         <ul className="space-y-3">
           {ofertas.map((o) => (
-            <li key={o.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1 space-y-1.5">
+            <li key={o.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+              <div className="min-w-0 space-y-1.5">
                 <h2 className="text-base font-semibold leading-snug">{o.titulo}</h2>
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                   <Badge variant={o.estado === "publicada" ? "default" : "secondary"}>{ESTADOS[o.estado]}</Badge>
@@ -60,19 +60,42 @@ export default async function Pagina() {
                   {o.fecha_limite && <span>Postulaciones hasta el {fecha(o.fecha_limite)}</span>}
                 </p>
               </div>
-              {o.estado !== "despublicada" && (
-                <Link
-                  href={`/organizacion/ofertas/${o.id}/editar`}
-                  aria-label={`Editar ${o.titulo}`}
-                  className={buttonVariants({ variant: "outline", className: "h-11 px-5" })}
-                >
-                  Editar
-                </Link>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {o.estado !== "borrador" && (
+                  <Accion
+                    href={`/organizacion/ofertas/${o.id}/postulaciones`}
+                    texto={`Postulantes (${o.postulaciones[0]?.count ?? 0})`}
+                    etiqueta={`Postulantes (${o.postulaciones[0]?.count ?? 0}) de ${o.titulo}`}
+                  />
+                )}
+                {o.estado === "publicada" && (
+                  <Accion
+                    href={`/organizacion/ofertas/${o.id}/candidatos`}
+                    texto="Candidatos"
+                    etiqueta={`Candidatos de ${o.titulo}`}
+                  />
+                )}
+                {o.estado !== "despublicada" && (
+                  <Accion href={`/organizacion/ofertas/${o.id}/editar`} texto="Editar" etiqueta={`Editar ${o.titulo}`} />
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/** Enlace de 44 px. La etiqueta empieza con el texto visible y suma el título, para distinguir una oferta de otra. */
+function Accion({ href, texto, etiqueta }: { href: string; texto: string; etiqueta: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={etiqueta}
+      className={buttonVariants({ variant: "outline", className: "h-11 flex-1 px-5 sm:flex-none" })}
+    >
+      {texto}
+    </Link>
   );
 }
