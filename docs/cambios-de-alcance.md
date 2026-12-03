@@ -18,3 +18,4 @@ El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de
 | C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #26 |
 | C-09 | 2 dic | EM-34 (nuevo) | Barra de perfil completo, de rojo a verde, con lo que falta. El mensaje dice que mejora las recomendaciones, no que la organización valida al estudiante | Pedido del LT | #27 |
 | C-10 | 2 dic | — (descartado) | Guardar el DNI en el perfil. No se puede verificar con RENIEC, no sirve para el matching y es un dato personal más (Ley 29733); el texto B ya le pide al estudiante no incluirlo en el CV | Pedido del LT | #27 |
+| C-11 | 2 dic | EM-35 (nuevo) | Enlaces «Postulantes (N)» y «Candidatos» en cada oferta de «Mis ofertas»: sin ellos, la organización solo llegaba a esas páginas escribiendo la URL | Pedido del LT, visto al cerrar EM-23 (#34) | #36 |

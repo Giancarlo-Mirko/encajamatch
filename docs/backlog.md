@@ -25,7 +25,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32, EM-33 y EM-34 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
 
 ### Día a día
 
@@ -36,7 +36,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | **Mié 2 dic** | EM-17 (empieza la cadena de IA). El equipo toma EM-8 y EM-9 a EM-13 |
 | **Jue 3 dic** | EM-16, y lo que quede de EM-8 a EM-13 → `release/0.1` → `main`. Revisión y retro |
 | **Vie 4 – lun 7 dic** | Planificación del Sprint 2. EM-18 → EM-19 (cadena de IA). EM-14, EM-15, EM-23 y EM-24 |
-| **Mar 8 dic** | EM-32 (IA real y medición). EM-20, EM-21, EM-22 (después de EM-14) y EM-25 |
+| **Mar 8 dic** | EM-32 (IA real y medición). EM-20, EM-21, EM-22 (después de EM-14), EM-25 y EM-35 |
 | **Mié 9 dic** | **18:00, congelamiento** → `release/1.0`. Solo se aceptan correcciones. Se ensaya la demo con el resultado de EM-32 |
 | **Jue 10 dic** | `release/1.0` → `main` (v1.0.0). **Demo** |
 
@@ -46,7 +46,7 @@ Lo que no llegue al cierre del Sprint 1 pasa al inicio del Sprint 2. Desde el mi
 
 ```mermaid
 flowchart LR
-  F["Fundación: EM-1 a EM-7 ✓"] --> E8["EM-8 seed + set"] & WEB["Independientes: EM-9 … 13 · EM-15 · EM-20 · EM-21 · EM-23 … 25"] & E14["EM-14 detalle"] & E17["EM-17 embeddings"]
+  F["Fundación: EM-1 a EM-7 ✓"] --> E8["EM-8 seed + set"] & WEB["Independientes: EM-9 … 13 · EM-15 · EM-20 · EM-21 · EM-23 … 25 · EM-35"] & E14["EM-14 detalle"] & E17["EM-17 embeddings"]
   E14 --> E22["EM-22 postular"]
   E17 --> E16["EM-16 CV"] --> E18["EM-18 puntaje"] --> E19["EM-19 explicación"] --> E32["EM-32 IA real y medición"]
   E8 --> E32
@@ -60,7 +60,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 |-------|---------|
 | E0 · Fundación | EM-1 a EM-8 |
 | E1 · Usuarios | EM-9 a EM-12, EM-33 y EM-34 |
-| E2 · Ofertas | EM-13 a EM-15 |
+| E2 · Ofertas | EM-13 a EM-15 y EM-35 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
 | E5 · Plataforma | EM-24, EM-25 |
@@ -528,6 +528,31 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Los filtros se combinan con Y. Si no hay resultados, se muestra un estado vacío.
 - Al copiar la URL con filtros y abrirla, se ven los mismos resultados.
 - Una columna a 360 px y dos o más a 1280 px.
+
+---
+
+### EM-35 · Accesos desde «Mis ofertas»
+**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-13, EM-23 · **Toca:** `web/src/app/organizacion/ofertas/page.tsx`
+
+**Objetivo:** Al terminar, la organización llega desde «Mis ofertas» a los postulantes y a los candidatos sugeridos de cada oferta, sin escribir la URL.
+
+**Historia:** Como organización, quiero entrar desde mis ofertas a sus postulantes y candidatos, para revisarlos sin buscar la página.
+
+**Incluye:** en cada tarjeta de `/organizacion/ofertas`, un enlace «Postulantes (N)» a `/organizacion/ofertas/[id]/postulaciones` y otro «Candidatos» a `/organizacion/ofertas/[id]/candidatos`.
+**No incluye:** cambios en las páginas de postulaciones (EM-23) ni de candidatos (EM-21).
+
+**Cómo hacerlo:**
+1. En la consulta de `ofertas/page.tsx`, agrega el conteo embebido `postulaciones(count)`. La RLS de EM-2 ya deja contar solo las postulaciones de las ofertas propias.
+2. «Postulantes (N)» aparece en toda oferta que no sea borrador, porque una oferta cerrada o despublicada puede tener postulaciones que responder.
+3. «Candidatos» aparece solo en las ofertas publicadas: el matching solo tiene sentido mientras se puede postular.
+4. Los enlaces usan `aria-label` con el título de la oferta («Postulantes de <título>»), igual que «Editar», y miden 44 px de alto.
+5. `e2e/em35-accesos-mis-ofertas.spec.ts`.
+
+**Criterios:**
+- Cada oferta que no es borrador enlaza a «Postulantes» con el número de postulaciones, y el enlace lleva a su página.
+- Cada oferta publicada enlaza a «Candidatos», y el enlace lleva a su página.
+- Un borrador no muestra ninguno de los dos enlaces.
+- Se ve a 360 px sin scroll horizontal.
 
 ---
 
