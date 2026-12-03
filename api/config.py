@@ -9,7 +9,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "text-embedding-3-small")
-LLM_MODEL = os.environ.get("LLM_MODEL", "")  # lo define EM-19
+LLM_MODEL = os.environ.get("LLM_MODEL") or "gpt-4o-mini"
 # "fake" por defecto: nadie gasta en OpenAI por accidente. Producción usa "real".
 IA_MODO = os.environ.get("IA_MODO", "fake")
 
