@@ -2,13 +2,16 @@
 
 Vercel detecta la variable `app`. En local: flask --app app run --port 5328
 """
-from flask import Blueprint, Flask, abort, g
+from datetime import date
+
+from flask import Blueprint, Flask, abort, g, request
 import click
 from werkzeug.exceptions import HTTPException
 
 import config
 import cv
 import ia
+import matching
 from auth import requiere_usuario
 
 # Mensajes para el usuario cuando el error no trae uno propio (los de Werkzeug vienen en inglés).
@@ -172,6 +175,222 @@ def endpoint_embedding_oferta(id_oferta: str):
     except ErrorGenerandoEmbedding:
         abort(503)
     return {"embedding_estado": "listo"}
+
+
+def _limite_resultados() -> int:
+    """Lee limite según el contrato (1–50, por defecto 20)."""
+    try:
+        limite = int(request.args.get("limite", "20"))
+    except (TypeError, ValueError):
+        abort(400)
+    if not 1 <= limite <= 50:
+        abort(400)
+    return limite
+
+
+def _relacion(fila: dict, nombre: str) -> dict:
+    """Obtiene una relación PostgREST cuando viene como objeto o como arreglo."""
+    valor = fila.get(nombre)
+    if isinstance(valor, list):
+        return valor[0] if valor else {}
+    return valor or {}
+
+
+def _catalogo_habilidades(supabase) -> dict[str, str]:
+    """Lee una vez el catálogo para traducir slugs al texto que consume la web."""
+    filas = supabase.table("habilidades").select("slug,nombre").execute().data or []
+    return {fila["slug"]: fila["nombre"] for fila in filas}
+
+
+def _ubicacion(fila: dict) -> str | None:
+    """Formatea la ubicación contractual o devuelve null para ofertas remotas."""
+    if fila.get("modalidad") == "remoto":
+        return None
+    ubigeo = _relacion(fila, "ubicacion")
+    partes = [ubigeo.get("distrito"), ubigeo.get("provincia"), ubigeo.get("departamento")]
+    return ", ".join(parte for parte in partes if parte) or None
+
+
+@api.get("/match/estudiante")
+@requiere_usuario("estudiante")
+def endpoint_match_estudiante():
+    limite = _limite_resultados()
+    supabase = config.supabase()
+    id_estudiante = g.usuario["id"]
+    estudiante_resultado = (
+        supabase.table("estudiantes")
+        .select(
+            "id,carrera,ciclo,habilidades,tipos_buscados,modalidades,ubigeo,bloques,"
+            "horas_disponibles,embedding_estado"
+        )
+        .eq("id", id_estudiante)
+        .maybe_single()
+        .execute()
+    )
+    estudiante = estudiante_resultado.data if estudiante_resultado else None
+    if not estudiante or estudiante.get("embedding_estado") != "listo":
+        abort(409, description="Completa tu perfil para ver recomendaciones.")
+
+    similitudes = (
+        supabase.rpc("similitud_ofertas", {"p_estudiante": id_estudiante}).execute().data
+        or []
+    )
+    por_oferta = {fila["oferta_id"]: float(fila["similitud"]) for fila in similitudes}
+    ids_ofertas = list(por_oferta)
+    ofertas = []
+    if ids_ofertas:
+        ofertas = (
+            supabase.table("ofertas")
+            .select(
+                "id,tipo,titulo,carreras,ciclo_min,habilidades_obligatorias,"
+                "habilidades_deseables,bloques,horas_semana,modalidad,ubigeo,"
+                "organizacion:organizaciones(nombre,verificada),"
+                "ubicacion:ubigeos(departamento,provincia,distrito)"
+            )
+            .in_("id", ids_ofertas)
+            .execute()
+            .data
+            or []
+        )
+
+    resultados = []
+    for oferta in ofertas:
+        if not matching.pasa_filtros(estudiante, oferta):
+            continue
+        puntaje, desglose = matching.puntuar(estudiante, oferta, por_oferta[oferta["id"]])
+        organizacion = _relacion(oferta, "organizacion")
+        resultados.append(
+            {
+                "oferta_id": oferta["id"],
+                "titulo": oferta["titulo"],
+                "organizacion": organizacion.get("nombre", ""),
+                "organizacion_verificada": bool(organizacion.get("verificada", False)),
+                "tipo": oferta["tipo"],
+                "modalidad": oferta["modalidad"],
+                "ubicacion": _ubicacion(oferta),
+                "horas_semana": oferta["horas_semana"],
+                "puntaje": puntaje,
+                "desglose": desglose,
+                "faltantes": matching.faltantes(estudiante, oferta),
+                "explicacion": None,
+            }
+        )
+
+    resultados.sort(key=lambda resultado: (-resultado["puntaje"], resultado["oferta_id"]))
+    if resultados:
+        catalogo_habilidades = _catalogo_habilidades(supabase)
+        for resultado in resultados:
+            resultado["faltantes"] = matching.nombres_habilidades(
+                resultado["faltantes"], catalogo_habilidades
+            )
+    return {"resultados": resultados[:limite]}
+
+
+@api.get("/match/ofertas/<id_oferta>")
+@requiere_usuario("organizacion")
+def endpoint_match_oferta(id_oferta: str):
+    limite = _limite_resultados()
+    supabase = config.supabase()
+    oferta_resultado = (
+        supabase.table("ofertas")
+        .select(
+            "id,organizacion_id,tipo,titulo,carreras,ciclo_min,habilidades_obligatorias,"
+            "habilidades_deseables,bloques,horas_semana,modalidad,ubigeo,estado,"
+            "fecha_limite,embedding_estado"
+        )
+        .eq("id", id_oferta)
+        .maybe_single()
+        .execute()
+    )
+    oferta = oferta_resultado.data if oferta_resultado else None
+    if not oferta:
+        abort(404, description="No encontramos esa oferta.")
+    if oferta["organizacion_id"] != g.usuario["id"]:
+        abort(403)
+    fecha_limite = oferta.get("fecha_limite")
+    if (
+        oferta.get("estado") != "publicada"
+        or oferta.get("embedding_estado") != "listo"
+        or (fecha_limite and fecha_limite < date.today().isoformat())
+    ):
+        abort(409, description="La oferta todavía no está lista para buscar candidatos.")
+
+    similitudes = (
+        supabase.rpc("similitud_estudiantes", {"p_oferta": id_oferta}).execute().data or []
+    )
+    por_estudiante = {
+        fila["estudiante_id"]: float(fila["similitud"]) for fila in similitudes
+    }
+    ids_estudiantes = list(por_estudiante)
+    estudiantes = []
+    if ids_estudiantes:
+        estudiantes = (
+            supabase.table("estudiantes")
+            .select(
+                "id,carrera,ciclo,habilidades,tipos_buscados,modalidades,ubigeo,bloques,"
+                "horas_disponibles,visible_para_organizaciones,"
+                "perfil:perfiles(nombre),carrera_catalogo:carreras(nombre)"
+            )
+            .in_("id", ids_estudiantes)
+            .eq("visible_para_organizaciones", True)
+            .execute()
+            .data
+            or []
+        )
+
+    postulaciones = (
+        supabase.table("postulaciones")
+        .select("estudiante_id")
+        .eq("oferta_id", id_oferta)
+        .execute()
+        .data
+        or []
+    )
+    ids_postulados = {fila["estudiante_id"] for fila in postulaciones}
+
+    resultados = []
+    for estudiante in estudiantes:
+        if not matching.pasa_filtros(estudiante, oferta):
+            continue
+        puntaje, desglose = matching.puntuar(
+            estudiante, oferta, por_estudiante[estudiante["id"]]
+        )
+        perfil = _relacion(estudiante, "perfil")
+        carrera_catalogo = _relacion(estudiante, "carrera_catalogo")
+        habilidades_pedidas = set(
+            matching.valores(oferta.get("habilidades_obligatorias"))
+            + matching.valores(oferta.get("habilidades_deseables"))
+        )
+        resultados.append(
+            {
+                "estudiante_id": estudiante["id"],
+                "nombre": perfil.get("nombre", ""),
+                "carrera": carrera_catalogo.get("nombre") or estudiante.get("carrera"),
+                "ciclo": estudiante.get("ciclo"),
+                "habilidades": matching.valores(estudiante.get("habilidades")),
+                "coincidentes": [
+                    habilidad
+                    for habilidad in matching.valores(estudiante.get("habilidades"))
+                    if habilidad in habilidades_pedidas
+                ],
+                "puntaje": puntaje,
+                "desglose": desglose,
+                "explicacion": None,
+                "postulo": estudiante["id"] in ids_postulados,
+            }
+        )
+
+    resultados.sort(key=lambda resultado: (-resultado["puntaje"], resultado["estudiante_id"]))
+    if resultados:
+        catalogo_habilidades = _catalogo_habilidades(supabase)
+        for resultado in resultados:
+            resultado["habilidades"] = matching.nombres_habilidades(
+                resultado["habilidades"], catalogo_habilidades
+            )
+            resultado["coincidentes"] = matching.nombres_habilidades(
+                resultado["coincidentes"], catalogo_habilidades
+            )
+    return {"resultados": resultados[:limite]}
 
 
 @app.cli.command("regenerar-embeddings")

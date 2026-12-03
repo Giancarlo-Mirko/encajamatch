@@ -235,6 +235,16 @@ isOneToOne: false
                            },
 "postulo_a_mis_ofertas":
 { Args: { "p_estudiante": string }; Returns: boolean
+                           },
+"similitud_estudiantes":
+{ Args: { "p_oferta": string }; Returns: {
+              "estudiante_id": string,"similitud": number
+            }[]
+                           },
+"similitud_ofertas":
+{ Args: { "p_estudiante": string }; Returns: {
+              "oferta_id": string,"similitud": number
+            }[]
                            }
           }
           Enums: {
