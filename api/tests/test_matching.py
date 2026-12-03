@@ -75,6 +75,12 @@ def test_horas_de_oferta_mayores_a_disponibilidad_se_descartan():
     )
 
 
+def test_sin_horas_disponibles_registradas_no_filtra_por_horas():
+    assert matching.pasa_filtros(
+        estudiante(horas_disponibles=None), oferta(horas_semana=40)
+    )
+
+
 def test_ciclo_menor_al_minimo_se_descarta():
     assert not matching.pasa_filtros(estudiante(ciclo=5), oferta(ciclo_min=6))
 
@@ -159,6 +165,7 @@ class SupabaseFalso:
         self.rpc_data = rpc_data
         self.consultas_in = []
         self.rpc_llamadas = []
+        self.tablas_consultadas = []
 
     @property
     def auth(self):
@@ -171,6 +178,7 @@ class SupabaseFalso:
         return SimpleNamespace(user=SimpleNamespace(id=ids[token]))
 
     def table(self, nombre):
+        self.tablas_consultadas.append(nombre)
         return TablaFalsa(self, nombre)
 
     def rpc(self, nombre, parametros):
@@ -211,6 +219,12 @@ def base_endpoint():
             ),
         ],
         "postulaciones": [{"estudiante_id": ID_ESTUDIANTE, "oferta_id": ID_OFERTA}],
+        "habilidades": [
+            {"slug": "python", "nombre": "Python"},
+            {"slug": "sql", "nombre": "SQL"},
+            {"slug": "git", "nombre": "Git"},
+            {"slug": "excel", "nombre": "Excel"},
+        ],
     }
 
 
@@ -237,8 +251,10 @@ def test_endpoint_estudiante_ordena_y_devuelve_explicacion_nula(cliente, monkeyp
     assert [fila["oferta_id"] for fila in resultados] == [ID_OFERTA_2, ID_OFERTA]
     assert resultados[0]["puntaje"] > resultados[1]["puntaje"]
     assert resultados[0]["explicacion"] is None
+    assert resultados[0]["faltantes"] == ["Excel"]
     assert set(resultados[0]["desglose"]) == {"similitud", "obligatorias", "horario", "cercania"}
     assert supabase.consultas_in == [("ofertas", "id", [ID_OFERTA, ID_OFERTA_2])]
+    assert supabase.tablas_consultadas.count("habilidades") == 1
 
 
 def test_endpoint_candidatos_solo_devuelve_visibles_y_exige_duena(cliente, monkeypatch):
@@ -263,7 +279,10 @@ def test_endpoint_candidatos_solo_devuelve_visibles_y_exige_duena(cliente, monke
     assert [fila["estudiante_id"] for fila in resultados] == [ID_ESTUDIANTE]
     assert resultados[0]["postulo"] is True
     assert resultados[0]["explicacion"] is None
+    assert resultados[0]["habilidades"] == ["Python", "SQL", "Git"]
+    assert resultados[0]["coincidentes"] == ["Python", "Git"]
     assert ("estudiantes", "id", [ID_ESTUDIANTE, ID_ESTUDIANTE_OCULTO]) in supabase.consultas_in
+    assert supabase.tablas_consultadas.count("habilidades") == 1
 
 
 def test_organizacion_que_no_es_duena_recibe_403_sin_llamar_rpc(cliente, monkeypatch):
@@ -278,3 +297,17 @@ def test_organizacion_que_no_es_duena_recibe_403_sin_llamar_rpc(cliente, monkeyp
 
     assert respuesta.status_code == 403
     assert supabase.rpc_llamadas == []
+
+
+def test_limite_invalido_se_rechaza_antes_de_consultar_el_matching(cliente, monkeypatch):
+    datos = base_endpoint()
+    supabase = instalar_supabase(monkeypatch, datos, {"similitud_ofertas": []})
+
+    respuesta = cliente.get(
+        "/api/match/estudiante?limite=0",
+        headers={"Authorization": "Bearer token-estudiante"},
+    )
+
+    assert respuesta.status_code == 400
+    assert supabase.rpc_llamadas == []
+    assert "estudiantes" not in supabase.tablas_consultadas

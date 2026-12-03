@@ -2,27 +2,32 @@
 import config
 
 
-def _valores(registro: dict, campo: str) -> list:
+def valores(valor) -> list:
     """Devuelve un campo multivalor como lista, incluso si viene vacío o nulo."""
-    valor = registro.get(campo) or []
+    valor = valor or []
     return list(valor) if isinstance(valor, (list, tuple, set)) else [valor]
+
+
+def nombres_habilidades(slugs, catalogo: dict[str, str]) -> list[str]:
+    """Traduce slugs a nombres visibles, conservando el orden y evitando fallos de catálogo."""
+    return [catalogo.get(slug, slug) for slug in valores(slugs)]
 
 
 def pasa_filtros(est: dict, oferta: dict) -> bool:
     """Indica si la oferta satisface todas las condiciones obligatorias del estudiante."""
-    tipos = _valores(est, "tipos_buscados")
-    modalidades = _valores(est, "modalidades")
+    tipos = valores(est.get("tipos_buscados"))
+    modalidades = valores(est.get("modalidades"))
     if oferta.get("tipo") not in tipos or oferta.get("modalidad") not in modalidades:
         return False
 
-    bloques_estudiante = set(_valores(est, "bloques"))
-    bloques_oferta = set(_valores(oferta, "bloques"))
+    bloques_estudiante = set(valores(est.get("bloques")))
+    bloques_oferta = set(valores(oferta.get("bloques")))
     if not bloques_estudiante.intersection(bloques_oferta):
         return False
 
     disponibles = est.get("horas_disponibles")
     requeridas = oferta.get("horas_semana")
-    if disponibles is None or requeridas is None or requeridas > disponibles:
+    if requeridas is None or (disponibles is not None and requeridas > disponibles):
         return False
 
     ciclo = est.get("ciclo")
@@ -30,7 +35,7 @@ def pasa_filtros(est: dict, oferta: dict) -> bool:
     if ciclo is None or ciclo_minimo is None or ciclo < ciclo_minimo:
         return False
 
-    carreras = _valores(oferta, "carreras")
+    carreras = valores(oferta.get("carreras"))
     if carreras and est.get("carrera") not in carreras:
         return False
 
@@ -66,10 +71,10 @@ def cercania(est: dict, oferta: dict) -> float:
 
 def faltantes(est: dict, oferta: dict) -> list[str]:
     """Lista las habilidades obligatorias de la oferta que no tiene el estudiante."""
-    habilidades = set(_valores(est, "habilidades"))
+    habilidades = set(valores(est.get("habilidades")))
     return [
         habilidad
-        for habilidad in _valores(oferta, "habilidades_obligatorias")
+        for habilidad in valores(oferta.get("habilidades_obligatorias"))
         if habilidad not in habilidades
     ]
 
@@ -80,16 +85,16 @@ def puntuar(est: dict, oferta: dict, similitud: float) -> tuple[int, dict[str, f
     similitud_normalizada = 0.0 if rango <= 0 else (similitud - config.SIM_MIN) / rango
     similitud_normalizada = min(1.0, max(0.0, similitud_normalizada))
 
-    habilidades_estudiante = set(_valores(est, "habilidades"))
-    obligatorias = _valores(oferta, "habilidades_obligatorias")
+    habilidades_estudiante = set(valores(est.get("habilidades")))
+    obligatorias = valores(oferta.get("habilidades_obligatorias"))
     obligatorias_cubiertas = (
         1.0
         if not obligatorias
         else len(habilidades_estudiante.intersection(obligatorias)) / len(obligatorias)
     )
 
-    bloques_estudiante = set(_valores(est, "bloques"))
-    bloques_oferta = _valores(oferta, "bloques")
+    bloques_estudiante = set(valores(est.get("bloques")))
+    bloques_oferta = valores(oferta.get("bloques"))
     solape_horario = (
         len(bloques_estudiante.intersection(bloques_oferta)) / len(bloques_oferta)
         if bloques_oferta

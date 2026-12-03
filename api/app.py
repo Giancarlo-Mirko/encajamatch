@@ -196,6 +196,12 @@ def _relacion(fila: dict, nombre: str) -> dict:
     return valor or {}
 
 
+def _catalogo_habilidades(supabase) -> dict[str, str]:
+    """Lee una vez el catálogo para traducir slugs al texto que consume la web."""
+    filas = supabase.table("habilidades").select("slug,nombre").execute().data or []
+    return {fila["slug"]: fila["nombre"] for fila in filas}
+
+
 def _ubicacion(fila: dict) -> str | None:
     """Formatea la ubicación contractual o devuelve null para ofertas remotas."""
     if fila.get("modalidad") == "remoto":
@@ -208,6 +214,7 @@ def _ubicacion(fila: dict) -> str | None:
 @api.get("/match/estudiante")
 @requiere_usuario("estudiante")
 def endpoint_match_estudiante():
+    limite = _limite_resultados()
     supabase = config.supabase()
     id_estudiante = g.usuario["id"]
     estudiante_resultado = (
@@ -270,12 +277,19 @@ def endpoint_match_estudiante():
         )
 
     resultados.sort(key=lambda resultado: (-resultado["puntaje"], resultado["oferta_id"]))
-    return {"resultados": resultados[: _limite_resultados()]}
+    if resultados:
+        catalogo_habilidades = _catalogo_habilidades(supabase)
+        for resultado in resultados:
+            resultado["faltantes"] = matching.nombres_habilidades(
+                resultado["faltantes"], catalogo_habilidades
+            )
+    return {"resultados": resultados[:limite]}
 
 
 @api.get("/match/ofertas/<id_oferta>")
 @requiere_usuario("organizacion")
 def endpoint_match_oferta(id_oferta: str):
+    limite = _limite_resultados()
     supabase = config.supabase()
     oferta_resultado = (
         supabase.table("ofertas")
@@ -336,8 +350,6 @@ def endpoint_match_oferta(id_oferta: str):
 
     resultados = []
     for estudiante in estudiantes:
-        if not estudiante.get("visible_para_organizaciones"):
-            continue
         if not matching.pasa_filtros(estudiante, oferta):
             continue
         puntaje, desglose = matching.puntuar(
@@ -346,8 +358,8 @@ def endpoint_match_oferta(id_oferta: str):
         perfil = _relacion(estudiante, "perfil")
         carrera_catalogo = _relacion(estudiante, "carrera_catalogo")
         habilidades_pedidas = set(
-            _valores_habilidades(oferta.get("habilidades_obligatorias"))
-            + _valores_habilidades(oferta.get("habilidades_deseables"))
+            matching.valores(oferta.get("habilidades_obligatorias"))
+            + matching.valores(oferta.get("habilidades_deseables"))
         )
         resultados.append(
             {
@@ -355,10 +367,10 @@ def endpoint_match_oferta(id_oferta: str):
                 "nombre": perfil.get("nombre", ""),
                 "carrera": carrera_catalogo.get("nombre") or estudiante.get("carrera"),
                 "ciclo": estudiante.get("ciclo"),
-                "habilidades": estudiante.get("habilidades") or [],
+                "habilidades": matching.valores(estudiante.get("habilidades")),
                 "coincidentes": [
                     habilidad
-                    for habilidad in (estudiante.get("habilidades") or [])
+                    for habilidad in matching.valores(estudiante.get("habilidades"))
                     if habilidad in habilidades_pedidas
                 ],
                 "puntaje": puntaje,
@@ -369,14 +381,16 @@ def endpoint_match_oferta(id_oferta: str):
         )
 
     resultados.sort(key=lambda resultado: (-resultado["puntaje"], resultado["estudiante_id"]))
-    return {"resultados": resultados[: _limite_resultados()]}
-
-
-def _valores_habilidades(valor) -> list[str]:
-    """Normaliza arrays de habilidades usados para la respuesta de candidatos."""
-    if not valor:
-        return []
-    return list(valor) if isinstance(valor, (list, tuple, set)) else [valor]
+    if resultados:
+        catalogo_habilidades = _catalogo_habilidades(supabase)
+        for resultado in resultados:
+            resultado["habilidades"] = matching.nombres_habilidades(
+                resultado["habilidades"], catalogo_habilidades
+            )
+            resultado["coincidentes"] = matching.nombres_habilidades(
+                resultado["coincidentes"], catalogo_habilidades
+            )
+    return {"resultados": resultados[:limite]}
 
 
 @app.cli.command("regenerar-embeddings")
