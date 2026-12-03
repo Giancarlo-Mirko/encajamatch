@@ -87,7 +87,7 @@ export function TarjetaOferta({ oferta, match, acciones }: Props) {
   );
 }
 
-function AnilloPuntaje({ valor }: { valor: number }) {
+export function AnilloPuntaje({ valor }: { valor: number }) {
   return (
     <div
       role="img"
