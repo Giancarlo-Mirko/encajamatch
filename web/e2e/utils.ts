@@ -38,6 +38,15 @@ export async function registrarEstudiante(page: Page) {
   return email;
 }
 
+/** Igual que registrarEstudiante, para una organización recién registrada (sin fila en organizaciones). */
+export async function registrarOrganizacion(page: Page, nombre = "Organización De Prueba") {
+  const email = `e2e.org.${test.info().project.name}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@encajamatch.test`;
+  await copiarSesion(page, "con una organización nueva", (auth) =>
+    auth.signUp({ email, password: CONTRASENA, options: { data: { rol: "organizacion", nombre } } }),
+  );
+  return email;
+}
+
 type Auth = ReturnType<typeof createServerClient>["auth"];
 
 /** Abre la sesión contra Supabase y copia al navegador las mismas cookies que dejaría la app. */
