@@ -648,7 +648,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **Incluye:** `ia.explicar(datos_estructurados)`, un prompt versionado en `api/prompts/explicacion.txt`, el uso de la caché en `explicaciones` y la explicación solo para el top 5.
 
 **Cómo hacerlo:**
-1. `api/prompts/explicacion.txt`: en español y con tuteo, 2 o 3 oraciones que usan **solo** los datos dados (habilidades que coinciden, las que faltan, horario y modalidad), sin inventar nada.
+1. `api/prompts/explicacion.txt`: en español y en tercera persona neutra (la misma explicación la leen el estudiante y la organización, porque la caché es una por par), 2 o 3 oraciones que usan **solo** los datos dados (habilidades que coinciden, las que faltan, horario y modalidad), sin inventar nada.
 2. `ia.explicar(datos)` arma el prompt con datos estructurados (nunca el CV completo) y llama a `LLM_MODEL` con temperatura baja y `timeout=10`.
 3. Caché: antes de llamar, busca la explicación en `explicaciones` (`estudiante_id`, `oferta_id`). Después de llamar, guarda el resultado.
 4. En los endpoints de EM-18, explica solo el top 5. Cualquier excepción o timeout se convierte en `explicacion: None` y queda registrado en el log.
