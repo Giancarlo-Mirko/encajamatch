@@ -25,6 +25,10 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+      - name: Contrato de la API (OpenAPI)
+        if: hashFiles('docs/api/openapi.yaml') != ''
+        working-directory: .
+        run: npx --yes @redocly/cli@2.84.0 lint docs/api/openapi.yaml
       - uses: actions/setup-node@v4
         if: hashFiles('web/package.json') != ''
         with:
@@ -39,7 +43,7 @@ jobs:
         run: npm run lint
       - name: Tipos
         if: hashFiles('web/package.json') != ''
-        run: npx tsc --noEmit
+        run: npx next typegen && npx tsc --noEmit
 
   api:
     runs-on: ubuntu-latest
@@ -62,3 +66,79 @@ jobs:
       - name: Tests
         if: hashFiles('api/requirements.txt') != ''
         run: pytest
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: hashFiles('supabase/config.jsonc') != ''
+        with:
+          version: 3.4.0
+      - name: Levantar Supabase (aplica migraciones y seed desde cero)
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+      - name: Tests de la base de datos (pgTAP)
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: supabase test db
+      - name: Tipos de TypeScript al día con las migraciones
+        if: hashFiles('supabase/config.jsonc') != ''
+        run: |
+          mkdir -p web/src/types
+          supabase gen types typescript > web/src/types/supabase.ts
+          if [ -n "$(git status --porcelain web/src/types/supabase.ts)" ]; then
+            echo "::error::web/src/types/supabase.ts no coincide con las migraciones. Descarga el artefacto 'tipos-supabase' de esta corrida y súbelo en tu PR (o ejecuta: cd web && npm run tipos)."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tipos-supabase
+          path: web/src/types/supabase.ts
+
+  e2e:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: hashFiles('web/playwright.config.ts') != ''
+        with:
+          version: 3.4.0
+      - name: Levantar Supabase con el seed
+        if: hashFiles('web/playwright.config.ts') != ''
+        working-directory: .
+        run: supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+      - name: Variables de la web (claves locales de demostración)
+        if: hashFiles('web/playwright.config.ts') != ''
+        working-directory: .
+        run: |
+          echo "Variables disponibles: $(supabase status -o env | cut -d= -f1 | tr '\n' ' ')"
+          eval "$(supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}"
+            echo "NEXT_PUBLIC_USE_MOCKS=false"
+          } > web/.env.local
+      - uses: actions/setup-node@v4
+        if: hashFiles('web/playwright.config.ts') != ''
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Instalar dependencias
+        if: hashFiles('web/playwright.config.ts') != ''
+        run: npm ci
+      - name: Instalar Chromium
+        if: hashFiles('web/playwright.config.ts') != ''
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas E2E (móvil y escritorio)
+        if: hashFiles('web/playwright.config.ts') != ''
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: reporte-playwright
+          path: web/playwright-report/

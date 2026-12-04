@@ -11,18 +11,21 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 - **Área:** `plataforma` (repo, CI y despliegue) · `bd` (Supabase) · `web` (Next.js) · `api` (Flask). En Jira va como etiqueta y sirve para asignar.
 - **Prioridad:** **Debe** (sin esto no hay demo) · **Debería** (si falta tiempo, tiene una alternativa).
 - **Responsable:** se asigna en la planificación de cada sprint, no por adelantado.
+- **Dependencias:** cada ticket depende solo de tickets ya terminados o del que va justo antes en su cadena. **Ningún criterio espera a un ticket posterior**, así que un ticket se cierra apenas cumple sus criterios. Hay dos cadenas que se hacen en orden: la de IA (**EM-17 → EM-16 → EM-18 → EM-19 → EM-32**, pensada para una sola persona) y **EM-14 → EM-22**. Todo lo demás es independiente.
 - **Tests:** todo ticket de `web` trae sus tests de Playwright y todo ticket de `api` trae sus tests de pytest ([Definición de Hecho](flujo-de-trabajo.md#6-definición-de-listo-y-definición-de-hecho)). Por eso no se repite en cada ticket.
 - **Objetivo y Cómo hacerlo:** cada ticket dice qué debe existir al terminar y trae pasos sugeridos. Si encuentras una forma más simple que cumple los criterios, úsala y explícalo en el PR.
 - **Sin subtareas en Jira:** los pasos de "Cómo hacerlo" son la lista de control del ticket.
 
 **Al crear los tickets en Jira:** crea primero las 25 tareas **en este orden** (EM-1 … EM-25) y **después** las épicas. Así las claves coinciden con este documento, porque en Jira las épicas también consumen una clave.
 
+**Cambios de alcance:** cada ticket nuevo o cambio de alcance queda anotado en [cambios-de-alcance.md](cambios-de-alcance.md), con su motivo y su PR.
+
 ## Plan de sprints
 
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
 
 ### Día a día
 
@@ -30,11 +33,11 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 |-----|------------------------------|
 | **Lun 30 nov** | EM-1 a mediodía (desbloquea a todos). Empiezan en paralelo EM-2, EM-3, EM-4 y EM-5 |
 | **Mar 1 dic** | EM-2, EM-3, EM-4 y EM-5. **La Fundación no se negocia: tiene que estar hoy** |
-| **Mié 2 dic** | EM-6, EM-7 y EM-8. Empiezan EM-9 a EM-13 y EM-16 |
-| **Jue 3 dic** | EM-9 a EM-13, EM-16 y EM-17 → `release/0.1` → `main`. Revisión y retro |
-| **Vie 4 – lun 7 dic** | Planificación del Sprint 2. EM-18, EM-19, EM-14, EM-15, EM-22 y EM-23 |
-| **Mar 8 dic** | EM-20, EM-21, EM-24 y EM-25 |
-| **Mié 9 dic** | **18:00, congelamiento** → `release/1.0`. Solo se aceptan correcciones. Se corre el set de evaluación (EM-8) y se ensaya la demo |
+| **Mié 2 dic** | EM-17 (empieza la cadena de IA). El equipo toma EM-8 y EM-9 a EM-13 |
+| **Jue 3 dic** | EM-16, y lo que quede de EM-8 a EM-13 → `release/0.1` → `main`. Revisión y retro |
+| **Vie 4 – lun 7 dic** | Planificación del Sprint 2. EM-18 → EM-19 (cadena de IA). EM-14, EM-15, EM-23 y EM-24 |
+| **Mar 8 dic** | EM-32 (IA real y medición). EM-20, EM-21, EM-22 (después de EM-14), EM-25 y EM-35 |
+| **Mié 9 dic** | **18:00, congelamiento** → `release/1.0`. Solo se aceptan correcciones. Se ensaya la demo con el resultado de EM-32 |
 | **Jue 10 dic** | `release/1.0` → `main` (v1.0.0). **Demo** |
 
 Lo que no llegue al cierre del Sprint 1 pasa al inicio del Sprint 2. Desde el miércoles 9 a las 18:00 no entra nada nuevo.
@@ -43,25 +46,22 @@ Lo que no llegue al cierre del Sprint 1 pasa al inicio del Sprint 2. Desde el mi
 
 ```mermaid
 flowchart LR
-  E1["EM-1 repo"] --> E2["EM-2 BD"] & E3["EM-3 contrato"] & E4["EM-4 base web"] & E5["EM-5 base api"]
-  E2 & E3 & E4 --> E6["EM-6 Playwright"]
-  E4 & E5 --> E7["EM-7 deploy"]
-  E2 --> E8["EM-8 seed + set"]
-  E2 & E4 --> WEB["EM-9 … 15 · EM-22 … 25"]
-  E3 & E5 --> IA["EM-16 … 19"]
-  E3 & E4 --> VISTAS["EM-20 · EM-21 (con mocks)"]
+  F["Fundación: EM-1 a EM-7 ✓"] --> E8["EM-8 seed + set"] & WEB["Independientes: EM-9 … 13 · EM-15 · EM-20 · EM-21 · EM-23 … 25 · EM-35"] & E14["EM-14 detalle"] & E17["EM-17 embeddings"]
+  E14 --> E22["EM-22 postular"]
+  E17 --> E16["EM-16 CV"] --> E18["EM-18 puntaje"] --> E19["EM-19 explicación"] --> E32["EM-32 IA real y medición"]
+  E8 --> E32
 ```
 
-Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa es la prueba visible de que las tareas son independientes.
+Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos cadenas, que se hacen en orden. Ningún ticket queda a la espera de uno posterior para cerrarse.
 
 ## Épicas
 
 | Épica | Tickets |
 |-------|---------|
 | E0 · Fundación | EM-1 a EM-8 |
-| E1 · Usuarios | EM-9 a EM-12 |
-| E2 · Ofertas | EM-13 a EM-15 |
-| E3 · Matching | EM-16 a EM-21 |
+| E1 · Usuarios | EM-9 a EM-12, EM-33 y EM-34 |
+| E2 · Ofertas | EM-13 a EM-15 y EM-35 |
+| E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
 | E5 · Plataforma | EM-24, EM-25 |
 
@@ -84,9 +84,9 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 2. Con `gh auth status` comprueba que estás en tu cuenta personal. En la carpeta del proyecto: `git init -b main`, `git add .`, `git commit -m "docs(EM-1): documentación inicial"` y `gh repo create encajamatch --private --source . --push`.
 3. Crea `develop` y súbela: `git switch -c develop` y `git push -u origin develop`. En *Settings → General*, ponla como rama por defecto, para que los PR apunten a `develop` sin pensarlo.
 4. Escribe `.github/workflows/ci.yml` con los jobs `web` (Node LTS: `npm ci`, `npm run lint`, `npx tsc --noEmit`) y `api` (Python 3.12: `pip install -r requirements.txt`, `pytest`). **No uses `paths:` en el workflow**: si un check obligatorio no corre, el PR queda bloqueado para siempre. Haz que los jobs corran siempre y salta sus pasos con `if: hashFiles('web/package.json') != ''` mientras la carpeta no exista.
-5. Cuando el CI haya corrido una vez (antes, sus checks no aparecen para elegirlos), protege `main` y `develop` en *Settings → Branches*: PR obligatorio, 1 aprobación, checks en verde y sin force push. Marca "Do not allow bypassing the above settings" para que también te aplique a ti.
+5. Cuando el CI haya corrido una vez (antes, sus checks no aparecen para elegirlos), protege `main` y `develop` en *Settings → Branches*: PR obligatorio, 1 aprobación, checks en verde y sin force push. **No** marques "Do not allow bypassing the above settings": así tú, como dueño del repo, puedes hacer merge de tus propios PR, porque GitHub no deja aprobar un PR propio. El resto del equipo, como colaboradores, no puede saltarse la protección.
 6. Instala la app *GitHub for Jira* (gratis, desde el Marketplace de Atlassian) en encajamatch.atlassian.net y conéctala al repo.
-7. Invita a Emir, Lehidy y Giancarlo Santos en *Settings → Collaborators*. Tus propios PR los aprueba uno de ellos, porque GitHub no deja aprobar un PR propio.
+7. Invita a Emir, Lehidy y Giancarlo Santos en *Settings → Collaborators*.
 8. Comprueba todo con un PR `chore(EM-1): prueba de CI` hacia `develop`.
 
 **Criterios:**
@@ -113,7 +113,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 6. `supabase migration new em2_catalogos`: unas 40 carreras y 60 habilidades (slugs en minúsculas, con guiones) y los ~1 890 distritos de `ubigeos`, con la columna `busqueda` en minúsculas y sin tildes ("ancon" tiene que encontrar Ancón). Usa la lista UBIGEO **del INEI**, no la de RENIEC, porque sus códigos son distintos. Genera los `insert` con un script.
 7. `supabase/seed.sql`: los usuarios de prueba, insertados en `auth.users` y `auth.identities` con una contraseña conocida (`crypt('...', gen_salt('bf'))`), y 5 ofertas. El admin se crea como usuario normal y después se hace `update perfiles set rol = 'admin'`, igual que en producción. Anota los correos y la contraseña en el README.
 8. Escribe los criterios como tests de pgTAP en `supabase/tests/` y córrelos con `supabase test db`.
-9. Después del merge (lo hace el LT): crea el proyecto en supabase.com (plan Free, región São Paulo, la más cercana a Perú), ejecuta `supabase link --project-ref <ref>` y `supabase db push`, y asígnale el rol admin a la cuenta de Giancarlo M.
+9. Después del merge (lo hace el LT): crea el proyecto en supabase.com (plan Free, región São Paulo, la más cercana a Perú), ejecuta `supabase link --project-ref <ref>` y `supabase db push --remote`, y asígnale el rol admin a la cuenta de Giancarlo M.
 
 **Criterios:**
 - Dado un clon limpio, cuando se ejecuta `supabase db reset`, entonces se crea todo sin errores y se carga el seed.
@@ -122,7 +122,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Dada una oferta en `borrador`, entonces ningún otro usuario puede leerla.
 - Dado un registro con `rol = admin` en la metadata, entonces el alta falla.
 - Dado un archivo que no es PDF, o que pesa más de 2 MB, entonces el bucket `cvs` lo rechaza. Un usuario solo puede escribir en `cvs/{su_id}/`.
-- El catálogo `ubigeos` tiene todos los distritos del Perú, cada uno con un código de 6 dígitos, y los catálogos existen en el remoto después de `supabase db push`.
+- El catálogo `ubigeos` tiene todos los distritos del Perú, cada uno con un código de 6 dígitos, y los catálogos existen en el remoto después de `supabase db push --remote`.
 
 ### EM-3 · Contrato de la API y mocks
 **Área:** api + web · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-1 · **Toca:** `docs/api/openapi.yaml`, `web/src/lib/api.ts`
@@ -131,14 +131,14 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 **Historia:** Como equipo, queremos el contrato de Flask definido y simulado, para que el front y el back avancen en paralelo.
 
-**Incluye:** `openapi.yaml` con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) (cuerpo, respuestas con ejemplos, errores y la regla de autorización de cada uno). También `api.ts` con funciones tipadas que envían el JWT y que, con `NEXT_PUBLIC_USE_MOCKS=true`, devuelven los ejemplos del contrato. Los ejemplos viven en `web/src/lib/mocks.ts` y los reutilizan los tests de Playwright (EM-6). Además, la generación de tipos: `supabase gen types typescript --local > web/src/types/supabase.ts`.
+**Incluye:** `openapi.yaml` con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) (cuerpo, respuestas con ejemplos, errores y la regla de autorización de cada uno). También `api.ts` con funciones tipadas que envían el JWT y que, con `NEXT_PUBLIC_USE_MOCKS=true`, devuelven los ejemplos del contrato. Los ejemplos viven en `web/src/lib/mocks.ts` y los reutilizan los tests de Playwright (EM-6). Además, la generación de tipos con `npm run tipos` (en `web/`), y un paso del CI que falla si `web/src/types/supabase.ts` no coincide con las migraciones.
 
 **Cómo hacerlo:**
 1. Escribe `docs/api/openapi.yaml` (OpenAPI 3.1) con los 6 endpoints de [arquitectura §7](arquitectura.md#7-api-de-flask-resumen-del-contrato) y autenticación `bearer`. En cada uno: el cuerpo, la respuesta 200 con `example`, los errores con el esquema `{"error": string}` y, en `description`, quién puede llamarlo.
 2. Valida con `npx @redocly/cli lint docs/api/openapi.yaml` y abre un primer PR solo con el contrato, para desbloquear a Flask cuanto antes.
 3. Cuando EM-4 esté en `develop`: `web/src/lib/mocks.ts` con los ejemplos del contrato, y `web/src/lib/api.ts` con una función por endpoint (`procesarCv`, `regenerarEmbeddingEstudiante`, `regenerarEmbeddingOferta`, `recomendaciones`, `candidatos`) y sus tipos escritos a mano.
 4. Cada función obtiene el token con `supabase.auth.getSession()` y llama a `${process.env.NEXT_PUBLIC_API_URL ?? ''}/api/...` con `Authorization: Bearer`. Si la respuesta no es 2xx, lanza un error con el texto de `{error}`. Con `NEXT_PUBLIC_USE_MOCKS=true`, devuelve el mock sin llamar a la red.
-5. Agrega en `web/package.json` el script `"tipos": "cd .. && supabase gen types typescript --local > web/src/types/supabase.ts"`.
+5. Agrega en `web/package.json` el script `"tipos": "cd .. && npx supabase gen types typescript > web/src/types/supabase.ts"` (en la CLI 3.x, `gen types` apunta a la base local por defecto).
 6. Avisa en el chat del equipo que, desde ahora, cualquier cambio del contrato va en un PR propio.
 
 **Criterios:**
@@ -264,26 +264,28 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - La service role key no aparece en el JavaScript que recibe el navegador (se comprueba buscando su prefijo en las fuentes de la página).
 
 ### EM-8 · Seed realista y set de evaluación
-**Área:** bd + api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-2 · **Toca:** `supabase/seed.sql`, `api/tests/evaluacion.json`
+**Área:** bd + api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-2 · **Toca:** `supabase/seed.sql`, `api/tests/evaluacion.json`, `supabase/tests/em8_evaluacion_test.sql`
 
-**Objetivo:** Al terminar, hay datos de prueba creíbles para desarrollar y para la demo, y una forma objetiva de medir si el matching acierta.
+**Objetivo:** Al terminar, hay datos de prueba creíbles para desarrollar y para la demo, y un set de pares marcados a mano para medir si el matching acierta (la medición la hace EM-32).
 
 **Historia:** Como equipo, queremos datos de prueba creíbles y un set que mida el matching, para demostrar con números que funciona.
 
-**Incluye:** unos 20 estudiantes y unas 20 ofertas **ficticios** y variados (carreras, modalidades, horarios y ubicaciones en al menos 5 departamentos), con los usuarios de prueba documentados en el README. También `evaluacion.json`: 10 estudiantes con su oferta correcta marcada a mano y el porqué, más un script que mide el top 3.
+**Incluye:** unos 20 estudiantes y unas 20 ofertas **ficticios** y variados (carreras, modalidades, horarios y ubicaciones en al menos 5 departamentos), con los usuarios de prueba documentados en el README. También `evaluacion.json`: 10 estudiantes con su oferta correcta marcada a mano y el porqué. El script que mide el top 3 y la calibración son de EM-32.
 
 **Cómo hacerlo:**
 1. Diséñalos primero en una tabla: 20 estudiantes y 20 ofertas con carreras variadas, ciclos del 4 al 10, las 3 modalidades, horarios distintos y ubicaciones en al menos 5 departamentos (por ejemplo Lima, Arequipa, Cusco, La Libertad y Piura).
-2. Elige 10 pares "estudiante → oferta correcta" que una persona reconocería sin dudar. Agrega 2 o 3 trampas, por ejemplo la misma carrera con un horario incompatible.
+2. Elige 10 pares "estudiante → oferta correcta" que una persona reconocería sin dudar. Cada estudiante del set debe tener **al menos 4 ofertas publicadas que pasen sus filtros duros** ([arquitectura §8.2](arquitectura.md#82-capa-1-filtros-duros-matchingpasa_filtros)). Si no, el top 3 sale perfecto con cualquier embedding y no mide nada. Agrega 2 o 3 trampas que **pasen los filtros** pero encajen peor que la correcta, por ejemplo con un horario que coincide solo en parte o con una habilidad obligatoria que falta. Una trampa que no pasa los filtros no prueba nada, porque se descarta antes del puntaje.
 3. Pásalo a `supabase/seed.sql` con **UUID fijos**, para poder referenciarlos. Cada estudiante necesita su usuario en `auth.users` (como en EM-2). La IA puede redactar presentaciones y CV realistas pero ficticios. `cv_texto` se siembra directo, sin PDF.
 4. Crea `api/tests/evaluacion.json` con el formato `[{"estudiante_id": "...", "oferta_id": "...", "por_que": "..."}]`.
-5. Crea `api/evaluar.py`: para cada par, corre el matching y cuenta si la oferta correcta queda en el top 3; al final imprime "k de 10 en top 3". Se ejecuta cuando EM-17 y EM-18 estén en `develop`, después de `flask --app app regenerar-embeddings`.
-6. Comprueba que `supabase db reset` y `npm run e2e` siguen en verde, y documenta los usuarios de prueba en el README.
+5. Agrega `api/tests/test_evaluacion.py`: comprueba que `evaluacion.json` tiene 10 pares y que cada UUID aparece en `supabase/seed.sql`. Así el set no se rompe si alguien cambia el seed.
+6. Agrega `supabase/tests/em8_evaluacion_test.sql` (pgTAP). Para cada `estudiante_id` del set, cuenta las ofertas publicadas que pasan los filtros de §8.2 (tipo, modalidad, bloques comunes, horas, ciclo, carrera y departamento si no es remota). El test falla si alguno tiene menos de 4.
+7. Comprueba que `supabase db reset`, `npx supabase test db` y `npm run e2e` siguen en verde, y documenta los usuarios de prueba en el README.
 
 **Criterios:**
 - `supabase db reset` carga el seed sin errores y no rompe los tests de Playwright.
 - Ningún dato pertenece a personas reales.
-- Cuando EM-18 está en `develop`, el script imprime "k de 10 en top 3". Ese resultado se reporta en la demo (objetivo O3).
+- `evaluacion.json` tiene 10 pares, cada uno con su porqué, y un test comprueba que sus UUID existen en el seed.
+- Cada estudiante del set tiene al menos 4 ofertas publicadas que pasan sus filtros duros (lo comprueba el test pgTAP), y las trampas también los pasan.
 
 ---
 
@@ -296,11 +298,11 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 **Historia:** Como visitante, quiero registrarme como estudiante o como organización, para usar la plataforma según mi rol.
 
-**Incluye:** `/registro` (email, contraseña, nombre y rol), `/login`, cerrar sesión, la redirección al inicio de cada rol (o a `?volver=` si viene en la URL), el aviso de privacidad debajo del botón de registro (texto A) y la página `/privacidad` (texto E). Los textos están en [consentimientos.md](consentimientos.md).
+**Incluye:** `/registro` (nombre, apellidos, email, contraseña con su confirmación y rol), la opción de mostrar la contraseña, `/login`, cerrar sesión, la redirección al inicio de cada rol (o a `?volver=` si viene en la URL), el aviso de privacidad debajo del botón de registro (texto A) y la página `/privacidad` (texto E). Los textos están en [consentimientos.md](consentimientos.md).
 **No incluye:** login social ni recuperación de contraseña.
 
 **Cómo hacerlo:**
-1. `/registro`: nombre, correo, contraseña (mínimo 8 caracteres) y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre } } })`. El trigger de EM-2 crea el perfil.
+1. `/registro`: nombre y apellidos (dos campos, hasta 50 caracteres cada uno, solo letras con tildes y ñ, espacios, apóstrofo y guion; los espacios repetidos se juntan), correo, contraseña (mínimo 8 caracteres), confirmación de contraseña y el rol, como dos opciones grandes ("Soy estudiante" y "Soy organización"). Cada campo de contraseña tiene un botón de ojo para mostrarla u ocultarla. Si las contraseñas no coinciden: "Las contraseñas no coinciden.". Al enviar: `supabase.auth.signUp({ email, password, options: { data: { rol, nombre: "<nombre> <apellidos>" } } })`. El trigger de EM-2 crea el perfil; `perfiles.nombre` guarda el nombre completo.
 2. Debajo del botón, el texto A de [consentimientos.md](consentimientos.md), con el enlace a `/privacidad`.
 3. `/login` con `signInWithPassword`. Ante cualquier error, el mismo mensaje: "Correo o contraseña incorrectos".
 4. Después de entrar: si la URL trae `?volver=` y es una ruta interna (empieza con `/`), ve ahí. Si no, al inicio de su rol: `/estudiante/perfil`, `/organizacion/perfil` o `/admin`.
@@ -313,6 +315,9 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Dado un visitante, cuando se registra como estudiante, entonces queda con rol `estudiante` y llega a `/estudiante/perfil`.
 - Dadas credenciales incorrectas, entonces ve "Correo o contraseña incorrectos", sin revelar qué dato falló.
 - El formulario no ofrece el rol admin.
+- Si las dos contraseñas no coinciden, no se crea la cuenta y ve «Las contraseñas no coinciden».
+- El botón del ojo muestra y oculta la contraseña.
+- Si el nombre o los apellidos tienen números o símbolos, no se crea la cuenta y ve «Usa solo letras en tu nombre y apellidos».
 - Se puede usar a 360 px.
 
 ### EM-10 · Perfil de estudiante
@@ -326,7 +331,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 **No incluye:** CV (EM-11) ni recomendaciones (EM-20).
 
 **Cómo hacerlo:**
-1. `/estudiante/perfil` carga su fila de `estudiantes` (si no existe, el formulario sale vacío) y guarda con `upsert`.
+1. `/estudiante/perfil` carga su fila de `estudiantes` (si no existe, el formulario sale vacío). Guarda con `insert` la primera vez y con `update` después: el `upsert` pide permiso de UPDATE sobre `id`, y los permisos por columna de EM-2 no lo dan.
 2. El formulario tiene estas secciones:
    - **Académico:** carrera (del catálogo) y ciclo, de 1 a 12.
    - **Habilidades:** selección múltiple con búsqueda. Las elegidas se muestran como chips.
@@ -383,7 +388,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 **Cómo hacerlo:**
 1. `/organizacion/perfil`: nombre, tipo (empresa u ONG, como dos opciones), RUC opcional (`inputMode="numeric"`, exactamente 11 dígitos) y descripción.
 2. La casilla de compromiso (texto D de [consentimientos.md](consentimientos.md)) es obligatoria y guarda `compromiso_datos_en`.
-3. Guarda con `upsert` en `organizaciones`, usando `id = user.id`.
+3. Guarda en `organizaciones` con `id = user.id`: `insert` la primera vez y `update` después. No uses `upsert`: pide permiso de UPDATE sobre `id`, y los permisos por columna de EM-2 no lo dan (responde 42501).
 4. Mientras `verificada = false`, muestra el aviso "Cuenta pendiente de verificación", con el color de aviso y un ícono. Cuando ya está verificada, muestra "Organización verificada".
 5. `e2e/em12-perfil-organizacion.spec.ts`. El caso de `verificada` ya lo cubre el test de pgTAP de EM-2, así que no hace falta repetirlo.
 
@@ -392,6 +397,53 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Si escribe un RUC, debe tener 11 dígitos.
 - Sin marcar el compromiso de uso de datos, no se puede guardar el perfil.
 - Una organización no puede marcarse a sí misma como verificada (lo comprueba la RLS de EM-2).
+
+### EM-33 · Mi cuenta: nombre y contraseña
+**Área:** web · **Prioridad:** Debería · **Sprint:** 2 · **Depende de:** EM-9 · **Toca:** `web/src/components/datos-de-cuenta.tsx` y las páginas de perfil de estudiante y de organización (solo para mostrarlo)
+
+**Objetivo:** Al terminar, cualquier usuario corrige su nombre y cambia su contraseña sin pedírselo al equipo.
+
+**Historia:** Como usuario, quiero corregir mi nombre y cambiar mi contraseña, para mantener mi cuenta al día y segura.
+
+**Incluye:** editar el nombre completo (`perfiles.nombre`, que ya tiene permiso de UPDATE desde EM-2) y cambiar la contraseña, para estudiantes y organizaciones.
+**No incluye:** cambiar el correo (Supabase lo confirma por correo, y esa confirmación está desactivada para la demo) ni recuperar la contraseña (fuera del MVP, [visión](vision.md)).
+
+**Cómo hacerlo:**
+1. `src/components/datos-de-cuenta.tsx`: una sección "Mi cuenta" con dos formularios, "Nombre y apellidos" y "Cambiar contraseña". Se muestra al final de `/estudiante/perfil` y de `/organizacion/perfil`, después del formulario del perfil.
+2. Nombre: un solo campo de hasta 101 caracteres, con la misma validación que el registro (EM-9). Guarda con `update` en `perfiles`.
+3. Contraseña: la actual, la nueva (mínimo 8 caracteres) y su confirmación, con el botón del ojo de EM-9. Comprueba la actual con `signInWithPassword` y después llama a `supabase.auth.updateUser({ password })`.
+4. `e2e/em33-mi-cuenta.spec.ts`, con un usuario nuevo por test (`registrarEstudiante` de `e2e/utils.ts`).
+
+**Criterios:**
+- Dado un estudiante o una organización, cuando cambia su nombre y guarda, entonces lo ve actualizado al volver a entrar.
+- Un nombre con números o símbolos no se guarda, y ve el motivo.
+- Con la contraseña actual incorrecta, la contraseña no cambia y ve «La contraseña actual no es correcta».
+- Después de cambiarla, inicia sesión con la nueva y ya no con la anterior.
+- Se puede usar a 360 px.
+
+### EM-34 · Qué tan completo está el perfil
+**Área:** web · **Prioridad:** Debería · **Sprint:** 2 · **Depende de:** EM-10 · **Toca:** `web/src/app/estudiante/perfil/`
+
+**Objetivo:** Al terminar, el estudiante ve qué tan completo está su perfil y qué le falta, y entiende que completarlo mejora sus recomendaciones.
+
+**Historia:** Como estudiante, quiero saber qué le falta a mi perfil, para recibir mejores recomendaciones.
+
+**Incluye:** una barra con el porcentaje, que va de rojo a verde, y la lista de lo que falta, arriba de `/estudiante/perfil`. Cuenta seis partes con el mismo peso: los datos obligatorios del perfil guardados, las habilidades, la ubicación, las horas por semana, la presentación y el CV (`cv_path`).
+**No incluye:** el DNI ni otros datos personales (descartado, ver [cambios-de-alcance.md](cambios-de-alcance.md)), ni mostrar el porcentaje a las organizaciones.
+
+**Cómo hacerlo:**
+1. En `perfil.ts`, una función pura `completitud(datos, tieneCv)` que devuelve el porcentaje y la lista de lo que falta. La página lee también `cv_path`.
+2. Un componente con la barra y el texto. El porcentaje va en texto, no solo en color: «Tu perfil está al 67 %. Complétalo para recibir mejores recomendaciones. Te falta: tu CV y tu presentación.». Con todo: «Tu perfil está completo.». Cada cosa que falta enlaza a su campo, y la del CV a `/estudiante/cv`.
+3. El mensaje tiene que ser cierto: las habilidades, la presentación y el CV entran en el embedding, y la ubicación y las horas en los filtros. No digas que la organización "valida" o "verifica" al estudiante.
+4. La barra se actualiza al guardar, sin recargar la página.
+5. `e2e/em34-perfil-completo.spec.ts`, con un usuario nuevo por test (`registrarEstudiante`).
+
+**Criterios:**
+- Dado un estudiante nuevo, entonces ve la barra en 0 % y la lista de lo que le falta.
+- Cuando guarda su presentación, el porcentaje sube sin recargar la página.
+- Con todo completo, la barra está en verde y dice «Tu perfil está completo».
+- El porcentaje se lee en texto, no solo por el color.
+- Se ve a 360 px sin scroll horizontal.
 
 ---
 
@@ -479,22 +531,47 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 ---
 
+### EM-35 · Accesos desde «Mis ofertas»
+**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-13, EM-23 · **Toca:** `web/src/app/organizacion/ofertas/page.tsx`
+
+**Objetivo:** Al terminar, la organización llega desde «Mis ofertas» a los postulantes y a los candidatos sugeridos de cada oferta, sin escribir la URL.
+
+**Historia:** Como organización, quiero entrar desde mis ofertas a sus postulantes y candidatos, para revisarlos sin buscar la página.
+
+**Incluye:** en cada tarjeta de `/organizacion/ofertas`, un enlace «Postulantes (N)» a `/organizacion/ofertas/[id]/postulaciones` y otro «Candidatos» a `/organizacion/ofertas/[id]/candidatos`.
+**No incluye:** cambios en las páginas de postulaciones (EM-23) ni de candidatos (EM-21).
+
+**Cómo hacerlo:**
+1. En la consulta de `ofertas/page.tsx`, agrega el conteo embebido `postulaciones(count)`. La RLS de EM-2 ya deja contar solo las postulaciones de las ofertas propias.
+2. «Postulantes (N)» aparece en toda oferta que no sea borrador, porque una oferta cerrada o despublicada puede tener postulaciones que responder.
+3. «Candidatos» aparece solo en las ofertas publicadas: el matching solo tiene sentido mientras se puede postular.
+4. Los enlaces usan `aria-label` con el título de la oferta («Postulantes de <título>»), igual que «Editar», y miden 44 px de alto.
+5. `e2e/em35-accesos-mis-ofertas.spec.ts`.
+
+**Criterios:**
+- Cada oferta que no es borrador enlaza a «Postulantes» con el número de postulaciones, y el enlace lleva a su página.
+- Cada oferta publicada enlaza a «Candidatos», y el enlace lleva a su página.
+- Un borrador no muestra ninguno de los dos enlaces.
+- Se ve a 360 px sin scroll horizontal.
+
+---
+
 ## E3 · Matching
 
 ### EM-16 · Extracción de texto del CV
-**Área:** api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-3, EM-5 · **Toca:** `api/cv.py`, `api/app.py`
+**Área:** api · **Prioridad:** Debe · **Sprint:** 1 · **Depende de:** EM-17 (va justo antes en la cadena de IA) · **Toca:** `api/cv.py`, `api/app.py`
 
 **Objetivo:** Al terminar, del PDF del estudiante sale texto limpio y utilizable, o un error claro si es una imagen escaneada.
 
 **Historia:** Como sistema, quiero el texto del CV, para incluir la experiencia del estudiante en su embedding.
 
-**Incluye:** `cv.extraer_texto(bytes)` con pypdf (limpieza básica y truncado) y `POST /api/cv/procesar`, que descarga el CV de Storage, guarda `cv_texto` y `embedding_estado`, y regenera el embedding cuando EM-17 ya está en `develop`.
+**Incluye:** `cv.extraer_texto(bytes)` con pypdf (limpieza básica y truncado) y `POST /api/cv/procesar`, que descarga el CV de Storage, guarda `cv_texto` y `embedding_estado`, y regenera el embedding con `regenerar_estudiante(id)` de EM-17.
 
 **Cómo hacerlo:**
 1. `cv.py`: `extraer_texto(pdf_bytes)` con `pypdf.PdfReader(io.BytesIO(pdf_bytes))`. Une el texto de las páginas, normaliza los espacios y lo trunca a 20 000 caracteres. Si quedan menos de 100 caracteres, lanza `CvSinTexto`.
 2. `POST /api/cv/procesar` con `@requiere_usuario("estudiante")`: lee el `cv_path` del estudiante, descarga el PDF con `supabase.storage.from_("cvs").download(cv_path)`, extrae el texto y guarda `cv_texto`.
 3. Si ocurre `CvSinTexto`, pon `embedding_estado = 'error'` y responde 422 con el mensaje del contrato.
-4. Cuando EM-17 esté en `develop`, termina llamando a `regenerar_estudiante(id)`. Mientras tanto, deja `embedding_estado = 'pendiente'`.
+4. Termina llamando a `regenerar_estudiante(id)` (EM-17), que deja `embedding_estado = 'listo'`.
 5. Fixtures: `api/tests/fixtures/cv_texto.pdf` (genéralo con texto ficticio) y `cv_imagen.pdf` (solo una imagen).
 6. Tests: `extraer_texto` con los dos PDF, el endpoint con Supabase simulado y el 403 cuando llama una organización.
 
@@ -532,7 +609,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Con `IA_MODO=fake` todo funciona sin clave de OpenAI.
 
 ### EM-18 · Filtros duros y puntaje
-**Área:** api + bd · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-3, EM-5 (usa el seed) · **Toca:** `api/matching.py`, `api/app.py`, una migración nueva
+**Área:** api + bd · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-16 (cadena de IA; usa los embeddings de EM-17) · **Toca:** `api/matching.py`, `api/app.py`, una migración nueva
 
 **Objetivo:** Al terminar, el sistema ordena ofertas y candidatos por compatibilidad real, con reglas transparentes y probadas.
 
@@ -549,7 +626,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 3. `GET /api/match/estudiante`: lee al estudiante, llama a la RPC, trae los datos de las ofertas candidatas en una sola consulta (`in_`), filtra, puntúa, ordena y corta en `limite`. Responde con `explicacion: null`.
 4. `GET /api/match/ofertas/<id>`: el mismo proceso al revés, después de verificar que la organización es dueña de la oferta.
 5. Tests sin base de datos: un caso por criterio con diccionarios de ejemplo, y `math.isclose(sum(PESOS.values()), 1)`.
-6. Genera los embeddings del seed, corre `api/evaluar.py` (EM-8) y anota el resultado en el PR. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX`.
+6. Genera los embeddings del seed (`flask --app app regenerar-embeddings`, en modo fake) y prueba los dos endpoints contra Supabase local. La medición con IA real y la calibración de `SIM_MIN` y `SIM_MAX` son de EM-32.
 
 **Criterios:**
 - Dado un estudiante que solo acepta remoto, entonces una oferta presencial no aparece.
@@ -562,7 +639,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Todos los casos anteriores son tests unitarios que corren sin base de datos ni red.
 
 ### EM-19 · Explicación con LLM
-**Área:** api · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-5 (se integra al endpoint cuando EM-18 está en `develop`) · **Toca:** `api/ia.py`, `api/prompts/`
+**Área:** api · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-18 (integra la explicación en sus endpoints) · **Toca:** `api/ia.py`, `api/prompts/`
 
 **Objetivo:** Al terminar, cada recomendación del top 5 trae 2 o 3 líneas, fieles a los datos, que explican por qué encaja.
 
@@ -571,7 +648,7 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 **Incluye:** `ia.explicar(datos_estructurados)`, un prompt versionado en `api/prompts/explicacion.txt`, el uso de la caché en `explicaciones` y la explicación solo para el top 5.
 
 **Cómo hacerlo:**
-1. `api/prompts/explicacion.txt`: en español y con tuteo, 2 o 3 oraciones que usan **solo** los datos dados (habilidades que coinciden, las que faltan, horario y modalidad), sin inventar nada.
+1. `api/prompts/explicacion.txt`: en español y en tercera persona neutra (la misma explicación la leen el estudiante y la organización, porque la caché es una por par), 2 o 3 oraciones que usan **solo** los datos dados (habilidades que coinciden, las que faltan, horario y modalidad), sin inventar nada.
 2. `ia.explicar(datos)` arma el prompt con datos estructurados (nunca el CV completo) y llama a `LLM_MODEL` con temperatura baja y `timeout=10`.
 3. Caché: antes de llamar, busca la explicación en `explicaciones` (`estudiante_id`, `oferta_id`). Después de llamar, guarda el resultado.
 4. En los endpoints de EM-18, explica solo el top 5. Cualquier excepción o timeout se convierte en `explicacion: None` y queda registrado en el log.
@@ -631,12 +708,38 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 - Un candidato que no postuló no muestra su CV ni datos de contacto.
 - Se puede usar a 360 px.
 
+### EM-32 · Activar la IA real y medir el matching
+**Área:** api + plataforma · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-8, EM-19 (cierra la cadena de IA) · **Toca:** `api/evaluar.py`, `api/config.py`, `supabase/seed.sql` (solo trampas semánticas, si hacen falta), `api/ia.py` (solo los textos, si hace falta), variables de Vercel
+
+**Objetivo:** Al terminar, la app desplegada usa la IA real (embeddings y explicaciones de OpenAI) y sabemos con un número qué tan bien acierta el matching y cuánto aporta la IA frente a no usarla.
+
+**Historia:** Como equipo, queremos encender la IA real y medir su acierto, para demostrar en la demo que el matching funciona (objetivo O3).
+
+**Incluye:** el script `api/evaluar.py`, la calibración de `SIM_MIN` y `SIM_MAX`, la clave de OpenAI con límite de gasto en Vercel, `IA_MODO=real`, `LLM_MODEL`, `NEXT_PUBLIC_USE_MOCKS=false` y los embeddings del entorno remoto.
+**No incluye:** cambios en la lógica del matching (EM-18) ni en el prompt (EM-19), salvo la calibración y los nombres del catálogo en los textos (paso 4).
+
+**Cómo hacerlo:**
+1. El LT crea una clave de OpenAI con límite de gasto (por ejemplo, US$ 5) y la carga en Vercel (Production y Preview) como *sensitive*, junto con `IA_MODO=real` y `LLM_MODEL`. Para trabajar en local, quien tome el ticket recibe una clave de desarrollo aparte ([arquitectura §6.3](arquitectura.md#63-secretos)).
+2. `api/evaluar.py`: para cada par de `api/tests/evaluacion.json` (EM-8), corre el matching contra Supabase local con el seed y cuenta si la oferta correcta queda en el top 3 y si queda primera. Si empata en el primer puesto, no cuenta como primera. Al final imprime "k de 10 en top 3 · j de 10 en primer lugar".
+3. **Línea base sin IA:** con `IA_MODO=fake`, ejecuta `flask --app app regenerar-embeddings` y `python evaluar.py`. Los embeddings fake son al azar, así que solo cuentan los filtros y el puntaje estructurado. Si la línea base ya da 10 de 10 en primer lugar, el set no puede medir la IA. En ese caso, agrega al seed 2 o 3 **trampas semánticas**: ofertas con la misma carrera, ubicación, modalidad, horario y habilidades obligatorias que la oferta correcta de un par, pero de otro tema. Por ejemplo, para el estudiante de análisis de datos, una oferta de soporte técnico para Sistemas, remota y en sus mismas tardes. Los tests de EM-8 deben seguir en verde.
+4. Con `IA_MODO=real` en local, regenera los embeddings y vuelve a ejecutar `python evaluar.py`. Si todos los puntajes salen parecidos, ajusta `SIM_MIN` y `SIM_MAX` en `config.py` y vuelve a medir. Si aun así no llega a k ≥ 8, prueba usar en `texto_estudiante` y `texto_oferta` (`api/ia.py`) los nombres del catálogo en vez de los slugs ("Power BI" en vez de `power-bi`): regenera los embeddings, mide de nuevo y deja el cambio solo si mejora.
+5. En Vercel, cambia `NEXT_PUBLIC_USE_MOCKS` a `false`. El LT genera los embeddings del remoto ejecutando el comando con las variables del remoto.
+6. Prueba en el preview el flujo completo: perfil → recomendaciones con explicación.
+7. Anota en el PR los dos resultados (línea base e IA real), el costo de OpenAI hasta ese momento y los valores de calibración. En la demo se presentan ambos números.
+
+**Criterios:**
+- Con IA real, `python evaluar.py` da k ≥ 8 en top 3 (objetivo O3). Si no se llega, el PR explica por qué y qué se ajustó.
+- La línea base (`IA_MODO=fake`) no llega a 10 de 10 en primer lugar, y la IA real la supera en primer lugar. Así se demuestra que la IA aporta.
+- En el preview, un estudiante con el perfil completo ve recomendaciones reales con explicación, sin mocks.
+- La clave de OpenAI solo existe en Vercel (como *sensitive*) y tiene límite de gasto. No aparece en el repo ni en el JavaScript del navegador.
+- El costo total de OpenAI hasta aquí es menor a US$ 5 (objetivo O5).
+
 ---
 
 ## E4 · Postulaciones
 
 ### EM-22 · Postular a una oferta
-**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-2, EM-4 · **Toca:** `web/src/app/(publico)/ofertas/[id]/`, `web/src/app/estudiante/postulaciones/`
+**Área:** web · **Prioridad:** Debe · **Sprint:** 2 · **Depende de:** EM-14 (conecta su botón "Postular") · **Toca:** `web/src/app/(publico)/ofertas/[id]/`, `web/src/app/estudiante/postulaciones/`
 
 **Objetivo:** Al terminar, postular toma un solo toque y el estudiante siempre sabe en qué estado está cada postulación.
 
@@ -721,8 +824,8 @@ Una vez terminada la Fundación (EM-1 a EM-8), **todo avanza en paralelo**. Esa 
 
 **Cómo hacerlo:**
 1. `/admin`, protegido por `admin/layout.tsx` (solo el rol admin).
-2. "Organizaciones pendientes": nombre, tipo, RUC y descripción, con un botón "Verificar" que hace `update verificada = true` (la política de admin de EM-2 lo permite).
-3. "Ofertas publicadas": un buscador por título y el botón "Despublicar", con confirmación, que pasa la oferta a `estado = 'despublicada'`.
+2. "Organizaciones pendientes": nombre, tipo, RUC y descripción, con un botón "Verificar" que llama a la RPC `admin_verificar_organizacion(id)` de EM-2.
+3. "Ofertas publicadas": un buscador por título y el botón "Despublicar", con confirmación, que llama a la RPC `admin_despublicar_oferta(id)` de EM-2.
 4. Si falta tiempo, el plan B es verificar desde Supabase Studio (*Table editor → organizaciones → verificada*).
 5. `e2e/em25-admin.spec.ts`: un no-admin no puede entrar, una organización verificada ya puede publicar y una oferta despublicada desaparece del listado.
 

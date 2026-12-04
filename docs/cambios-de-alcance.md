@@ -1,0 +1,22 @@
+# Cambios de alcance
+
+El alcance de cada ticket está en [backlog.md](backlog.md), que es la fuente de verdad. Este registro dice **qué cambió, por qué y en qué PR**, para no perder la trazabilidad.
+
+**Cuándo se anota:** cuando se agrega un ticket, cambia un criterio, se corrige un paso del backlog o se descarta un pedido. No se anotan las correcciones de redacción.
+
+**Cómo se anota:** el cambio de alcance va en el backlog y en este registro, en el mismo PR. Después se sincroniza Jira.
+
+| # | Fecha | Tickets | Cambio | Origen | PR |
+|---|-------|---------|--------|--------|----|
+| C-01 | 30 nov | EM-32 (nuevo) | Ticket para activar la IA real y medir el matching. Los tickets quedan independientes o en dos cadenas | Planificación del LT | #11 |
+| C-02 | 30 nov | EM-8 | El set de evaluación y sus trampas tienen que pasar los filtros duros | Revisión del LT | #13 |
+| C-03 | 30 nov | EM-32 | La medición se compara con una línea base sin IA | Revisión del LT | #14 |
+| C-04 | 30 nov | EM-9 | Registro con apellidos aparte, confirmación de contraseña y botón para mostrarla | Pedido del LT | #17 |
+| C-05 | 1 dic | EM-32 | Si la medición no llega, probar los nombres del catálogo en vez de los slugs al vectorizar | Revisión del PR de EM-17 (#19) | #22 |
+| C-06 | 1 dic | EM-10, EM-12 | Guardar con `insert` y `update`, no con `upsert`: el `upsert` pide UPDATE sobre `id`, que los permisos por columna no dan | Implementación de EM-10 (#24) | #26 |
+| C-07 | 1 dic | EM-9 | El nombre y los apellidos solo aceptan letras (con tildes y ñ), espacios, apóstrofo y guion | Pruebas del LT | #26 |
+| C-08 | 1 dic | EM-33 (nuevo) | Mi cuenta: editar el nombre y cambiar la contraseña. Cambiar el correo queda fuera | Pruebas del LT | #26 |
+| C-09 | 2 dic | EM-34 (nuevo) | Barra de perfil completo, de rojo a verde, con lo que falta. El mensaje dice que mejora las recomendaciones, no que la organización valida al estudiante | Pedido del LT | #27 |
+| C-10 | 2 dic | — (descartado) | Guardar el DNI en el perfil. No se puede verificar con RENIEC, no sirve para el matching y es un dato personal más (Ley 29733); el texto B ya le pide al estudiante no incluirlo en el CV | Pedido del LT | #27 |
+| C-11 | 2 dic | EM-35 (nuevo) | Enlaces «Postulantes (N)» y «Candidatos» en cada oferta de «Mis ofertas»: sin ellos, la organización solo llegaba a esas páginas escribiendo la URL | Pedido del LT, visto al cerrar EM-23 (#34) | #36 |
+| C-12 | 4 dic | EM-19 | La explicación va en tercera persona neutra («Coincide en SQL y Excel…»), no con tuteo: la caché `explicaciones` guarda un texto por par estudiante–oferta y lo leen tanto el estudiante (EM-20) como la organización (EM-21) | Visto por el LT al revisar el PR #38 | #45 |

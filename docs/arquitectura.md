@@ -72,8 +72,9 @@ encajamatch/
 │   ├── marca/                   # isotipo.svg e icono-app.svg
 │   └── api/openapi.yaml         # contrato de Flask (EM-3)
 ├── supabase/                    # creado por `supabase init` (EM-2)
-│   ├── config.toml
+│   ├── config.jsonc             # configuración local (Supabase CLI 3.x)
 │   ├── migrations/              # una migración por ticket
+│   ├── tests/                   # tests de pgTAP (supabase test db)
 │   └── seed.sql                 # datos ficticios (EM-2, EM-8)
 ├── web/                         # Next.js + TypeScript (EM-4)
 │   ├── src/app/
@@ -82,6 +83,7 @@ encajamatch/
 │   │   ├── estudiante/          # perfil, cv, recomendaciones, postulaciones
 │   │   ├── organizacion/        # perfil, ofertas, ofertas/[id]/candidatos, ofertas/[id]/postulaciones
 │   │   ├── admin/               # organizaciones pendientes, moderación de ofertas
+│   │   ├── patrones/            # catálogo de componentes (solo en desarrollo)
 │   │   ├── offline/             # página "Sin conexión" (PWA)
 │   │   └── manifest.ts          # manifest de la PWA
 │   ├── src/components/          # ui/ (shadcn) + componentes compartidos
@@ -117,7 +119,7 @@ encajamatch/
 Todas las tablas viven en el esquema `public`, con RLS activada.
 
 ```
-perfiles         id (= auth.users.id) · rol (estudiante | organizacion | admin) · nombre · creado_en
+perfiles         id (= auth.users.id) · rol (estudiante | organizacion | admin) · nombre · creado_en   -- nombre = "nombre apellidos"
 carreras         slug (pk) · nombre                              -- catálogo
 habilidades      slug (pk) · nombre                              -- catálogo
 ubigeos          codigo char(6) (pk, INEI: DDPPdd) · departamento · provincia · distrito · busqueda   -- catálogo de todo el Perú; busqueda va en minúsculas y sin tildes
@@ -161,7 +163,7 @@ explicaciones    estudiante_id · oferta_id · texto · creado_en · pk (estudia
 - Si `modalidad <> 'remoto'`, `ubigeo` es obligatorio (`check`).
 - `ciclo between 1 and 12`.
 
-**Catálogos:** `carreras`, `habilidades` y `ubigeos` (todos los distritos del Perú, unos 1 890, con los códigos del INEI) se cargan en una **migración**, no en el seed. Así existen también en el Supabase remoto, porque `supabase db push` no ejecuta el seed.
+**Catálogos:** `carreras`, `habilidades` y `ubigeos` (todos los distritos del Perú, unos 1 890, con los códigos del INEI) se cargan en una **migración**, no en el seed. Así existen también en el Supabase remoto, porque `supabase db push --remote` no ejecuta el seed.
 
 **Storage:** bucket `cvs` **privado**, con la ruta `{user_id}/cv.pdf`. Solo admite `application/pdf` de hasta 2 MB (límite configurado en el bucket).
 
@@ -182,6 +184,8 @@ explicaciones    estudiante_id · oferta_id · texto · creado_en · pk (estudia
 
 - Las columnas protegidas (`rol`, `verificada`) se blindan con permisos por columna: `revoke update` + `grant update (col1, col2…)`.
 - La función `es_admin()` (`security definer`) lee el rol para las políticas.
+- Las acciones del admin van por funciones RPC: `admin_verificar_organizacion(id)` y `admin_despublicar_oferta(id)`. Como el admin también usa el rol `authenticated`, los permisos por columna lo bloquearían a él mismo.
+- Una oferta en `borrador` puede estar incompleta. Una `publicada` tiene que estar completa: lo exige un `check` de la base de datos.
 - El trigger `on auth.users insert` crea la fila en `perfiles` con el rol que viene en `raw_user_meta_data`. Si el rol es `admin`, **el registro falla**.
 
 ### 6.2 Llamadas a Flask
@@ -363,7 +367,13 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 
 ### 10.3 Despliegue
 
-**Plan A: Services (recomendado).** El archivo `vercel.json` en la raíz:
+**En uso: plan A (Services)**, verificado en EM-7. Proyecto de Vercel `encajamatch` (Hobby, cuenta personal del LT):
+
+- **Producción:** https://encajamatch.vercel.app, que se despliega desde `main`.
+- **Previews:** uno por PR y por rama, por ejemplo `develop`. Están sin Vercel Authentication para que todo el equipo pueda abrirlos. **Límite de Hobby:** Vercel solo despliega commits cuyo autor es el LT. Los PR del equipo no tienen preview, y el deploy de `develop` se actualiza con el siguiente merge del LT. Decisión del LT: se mantiene así, y en los PR de front las capturas reemplazan al preview.
+- **Variables:** en Production y Preview. `SUPABASE_SERVICE_ROLE_KEY` es de tipo *sensitive* y no se puede volver a leer. `NEXT_PUBLIC_USE_MOCKS=true` e `IA_MODO=fake` hasta EM-16, EM-17 y la clave de OpenAI.
+
+El archivo `vercel.json` en la raíz:
 
 ```json
 {
@@ -378,7 +388,7 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 }
 ```
 
-- En EM-7 hay que verificar si el prefijo `/api` llega a Flask. Las rutas de Flask van en un Blueprint con `url_prefix="/api"`, así que si no llega, se ajusta en una sola línea.
+- Vercel le pasa a Flask la ruta completa (`/api/health` llega como `/api/health`), por eso las rutas de Flask van en un Blueprint con `url_prefix="/api"`.
 - Límites de Vercel Hobby para Python: 300 s por invocación y 500 MB de bundle. Procesar un CV tarda unos segundos, así que todo es síncrono.
 
 **Plan B: dos proyectos de Vercel** (solo si Services falla en EM-7):
@@ -388,7 +398,9 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 - Flask necesita CORS, restringido a los dominios de la web.
 - En el proyecto de la api hay que desactivar *Deployment Protection* (ya está protegida por el JWT), o el navegador no podrá llamar a sus previews.
 
-**Migraciones remotas:** solo el LT ejecuta `supabase db push`, después de hacer merge a `develop`.
+**Proyecto remoto:** `encajamatch` (ref `irfwsefatmrhcwdujtye`, región São Paulo), en la organización EncajaMatch del LT. Confirmación por correo desactivada.
+
+**Migraciones remotas:** solo el LT las aplica, después de hacer merge a `develop`: `npx supabase db push --remote`. En la CLI 3.x, sin `--remote` el comando apunta a la base local. Con `--dry-run` muestra qué aplicaría sin cambiar nada.
 
 **Repositorio y Vercel Hobby:** el repo es privado y debe estar en la cuenta **personal** de GitHub del LT. Vercel Hobby no despliega repos privados de organizaciones de GitHub, y en las cuentas personales sí despliega los commits de los colaboradores. Si aun así Vercel bloquea algún despliegue, la salida es la prueba gratuita de Vercel Pro (14 días, justo lo que dura el proyecto).
 
@@ -398,7 +410,7 @@ Si alguien no puede usar Docker, puede trabajar contra el Supabase remoto **sin 
 |------|-------------|---------------|-------|
 | Lógica de IA | pytest (`IA_MODO=fake`) | Filtros, puntaje, textos de los embeddings y autorización de los endpoints | `api/tests/` |
 | Web de punta a punta | Playwright (Chromium) | Cada criterio de aceptación que se ve en pantalla, en `movil` (360 × 740, táctil) y en `escritorio` (1280 × 800) | `web/e2e/` |
-| Base de datos | `supabase db reset` en el CI | Que las migraciones y el seed se apliquen desde cero | CI |
+| Base de datos | `supabase start` + `supabase test db` (pgTAP) en el CI | Que las migraciones y el seed se apliquen desde cero, y que la RLS y las restricciones bloqueen lo que deben | `supabase/tests/` |
 
 **Cómo corre Playwright:**
 
