@@ -11,7 +11,7 @@ export default async function Pagina() {
   const usuario = await exigirRol("estudiante");
   const supabase = await crearClienteServidor();
   const [perfil, carreras, habilidades] = await Promise.all([
-    supabase.from("estudiantes").select(COLUMNAS).eq("id", usuario.id).maybeSingle(),
+    supabase.from("estudiantes").select(`${COLUMNAS}, cv_path`).eq("id", usuario.id).maybeSingle(),
     supabase.from("carreras").select("slug, nombre").order("nombre"),
     supabase.from("habilidades").select("slug, nombre").order("nombre"),
   ]);
@@ -34,6 +34,7 @@ export default async function Pagina() {
         carreras={carreras.data ?? []}
         habilidades={habilidades.data ?? []}
         perfil={perfil.data}
+        tieneCv={Boolean(perfil.data?.cv_path)}
       />
     </section>
   );

@@ -81,3 +81,23 @@ export function aFila(d: DatosPerfil) {
     visible_para_organizaciones: d.visible_para_organizaciones,
   } satisfies TablesUpdate<"estudiantes">;
 }
+
+/** Las seis partes que cuentan para EM-34, todas con el mismo peso. `campo` es el control al que lleva el enlace. */
+export type Parte = { clave: string; texto: string; campo?: keyof DatosPerfil };
+
+/**
+ * Qué tan completo está el perfil guardado (EM-34). Pura: sin red ni BD.
+ * Sin fila guardada faltan también los datos obligatorios (carrera, ciclo, tipos, modalidades y disponibilidad).
+ */
+export function completitud(d: DatosPerfil, guardado: boolean, tieneCv: boolean) {
+  const partes: [boolean, Parte][] = [
+    [guardado, { clave: "obligatorios", texto: "los datos obligatorios", campo: "carrera" }],
+    [d.habilidades.length > 0, { clave: "habilidades", texto: "tus habilidades", campo: "habilidades" }],
+    [d.ubigeo !== null, { clave: "ubigeo", texto: "tu ubicación", campo: "ubigeo" }],
+    [d.horas_disponibles.trim() !== "", { clave: "horas", texto: "tus horas por semana", campo: "horas_disponibles" }],
+    [d.presentacion.trim() !== "", { clave: "presentacion", texto: "tu presentación", campo: "presentacion" }],
+    [tieneCv, { clave: "cv", texto: "tu CV" }],
+  ];
+  const faltan = partes.filter(([ok]) => !ok).map(([, parte]) => parte);
+  return { porcentaje: Math.round(((partes.length - faltan.length) / partes.length) * 100), faltan };
+}

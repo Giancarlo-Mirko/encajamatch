@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Campo, Casillas, MensajeError, Seccion } from "@/components/formulario";
 import { GrillaBloques } from "@/components/grilla-bloques";
@@ -12,10 +12,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { regenerarEmbeddingEstudiante } from "@/lib/api";
 import { crearClienteNavegador } from "@/lib/supabase/client";
+import { BarraCompletitud } from "./barra-completitud";
 import {
   MODALIDADES,
   TIPOS,
   aFila,
+  completitud,
   datosIniciales,
   validar,
   type DatosPerfil,
@@ -29,11 +31,16 @@ type Props = {
   habilidades: OpcionCatalogo[];
   /** Sin perfil, el formulario sale vacío y al guardar crea la fila. */
   perfil: PerfilGuardado | null;
+  /** Para la barra de EM-34: el CV se sube en otra página. */
+  tieneCv: boolean;
 };
 
 /** Formulario de EM-10. Guarda directo en Supabase (la RLS lo protege) y luego regenera el embedding. */
-export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil }: Props) {
+export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil, tieneCv }: Props) {
   const [d, setD] = useState(() => datosIniciales(perfil));
+  // Lo último guardado: la barra de EM-34 cuenta lo que ya está en la BD, no lo que se está escribiendo.
+  const [guardados, setGuardados] = useState(() => datosIniciales(perfil));
+  const formulario = useRef<HTMLFormElement>(null);
   const [existe, setExiste] = useState(perfil !== null);
   const [errores, setErrores] = useState<Errores>({});
   const [mensaje, setMensaje] = useState<string>();
@@ -58,6 +65,16 @@ export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil }
     };
   }
 
+  /** Lleva el foco a un campo. Se busca dentro de este formulario: puede haber una copia oculta de la página con los mismos ids. */
+  function enfocar(nombre: keyof DatosPerfil) {
+    const el = formulario.current?.querySelector<HTMLElement>(`[id="${idDe(nombre)}"]`);
+    const control = el?.matches("input, select, textarea")
+      ? el
+      : el?.querySelector<HTMLElement>("input, select, textarea, button");
+    (control ?? el)?.scrollIntoView({ block: "center" });
+    (control ?? el)?.focus();
+  }
+
   /** El perfil ya está guardado: falta que la IA lo vuelva a leer. Si falla, se puede reintentar. */
   async function actualizarRecomendaciones() {
     setPendiente(true);
@@ -78,14 +95,9 @@ export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil }
     setMensaje(undefined);
     setGuardado(false);
     setSinRecomendaciones(false);
-    const primero = Object.keys(nuevos)[0];
+    const primero = Object.keys(nuevos)[0] as keyof DatosPerfil | undefined;
     if (primero) {
-      // Se busca dentro de este formulario: puede haber una copia oculta de la página con los mismos ids.
-      const el = evento.currentTarget.querySelector<HTMLElement>(`[id="${idDe(primero)}"]`);
-      const control = el?.matches("input, select, textarea")
-        ? el
-        : el?.querySelector<HTMLElement>("input, select, textarea, button");
-      (control ?? el)?.focus();
+      enfocar(primero);
       return;
     }
 
@@ -95,7 +107,10 @@ export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil }
     const { error } = existe
       ? await tabla.update(aFila(d)).eq("id", estudianteId)
       : await tabla.insert({ id: estudianteId, ...aFila(d) });
-    if (!error) setExiste(true);
+    if (!error) {
+      setExiste(true);
+      setGuardados(d);
+    }
     if (error) {
       setPendiente(false);
       setMensaje(
@@ -109,7 +124,9 @@ export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil }
   }
 
   return (
-    <form noValidate onSubmit={guardar} className="space-y-6">
+    <form ref={formulario} noValidate onSubmit={guardar} className="space-y-6">
+      <BarraCompletitud {...completitud(guardados, existe, tieneCv)} irA={enfocar} />
+
       <Seccion titulo="Académico">
         <div className="grid gap-5 sm:grid-cols-[1fr_10rem]">
           <Campo id={idDe("carrera")} etiqueta="Carrera" error={errores.carrera}>
