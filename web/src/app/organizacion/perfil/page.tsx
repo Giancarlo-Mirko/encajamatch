@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BadgeCheck, TriangleAlert } from "lucide-react";
+import { DatosDeCuenta } from "@/components/datos-de-cuenta";
 import { exigirRol } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { FormularioOrganizacion } from "./formulario-organizacion";
@@ -47,6 +48,7 @@ export default async function Pagina() {
         nombreDelRegistro={usuario.nombre}
         organizacion={organizacion}
       />
+      <DatosDeCuenta nombre={usuario.nombre} />
     </section>
   );
 }

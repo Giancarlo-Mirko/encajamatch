@@ -24,7 +24,7 @@ test("Dada una organización recién registrada, entonces ve el aviso de pendien
   await expect(page.getByRole("heading", { level: 1, name: "Mi organización" })).toBeVisible();
   await expect(page.getByText("Cuenta pendiente de verificación")).toBeVisible();
   // El nombre del registro ya viene escrito y la casilla del compromiso, desmarcada.
-  await expect(page.getByRole("textbox", { name: "Nombre" })).toHaveValue("Fundación Ejemplo Nueva");
+  await expect(page.getByRole("textbox", { name: "Nombre", exact: true })).toHaveValue("Fundación Ejemplo Nueva");
   await expect(compromiso(page)).not.toBeChecked();
 
   // Completa y guarda: sigue pendiente hasta que el admin la verifique.

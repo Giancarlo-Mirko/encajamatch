@@ -127,7 +127,7 @@ export function FormularioRegistro() {
  * (<Activity>), y un id fijo como "email" quedaría repetido entre /login y /registro.
  * Los campos de contraseña llevan un botón de ojo (44 × 44 px) para mostrarla u ocultarla.
  */
-function Campo({
+export function Campo({
   nombre,
   etiqueta,
   ayuda,

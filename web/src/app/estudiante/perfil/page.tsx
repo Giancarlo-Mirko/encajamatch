@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DatosDeCuenta } from "@/components/datos-de-cuenta";
 import { exigirRol } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { FormularioPerfil } from "./formulario-perfil";
@@ -36,6 +37,7 @@ export default async function Pagina() {
         perfil={perfil.data}
         tieneCv={Boolean(perfil.data?.cv_path)}
       />
+      <DatosDeCuenta nombre={usuario.nombre} />
     </section>
   );
 }
