@@ -4,6 +4,7 @@ from math import isclose
 from types import SimpleNamespace
 
 import config
+import ia
 import matching
 
 
@@ -128,6 +129,7 @@ class TablaFalsa:
         self.filtros = []
         self.columnas = "*"
         self.uno = False
+        self.upsert_datos = None
 
     def select(self, columnas="*"):
         self.columnas = columnas
@@ -146,7 +148,27 @@ class TablaFalsa:
         self.uno = True
         return self
 
+    def upsert(self, datos):
+        self.upsert_datos = deepcopy(datos)
+        return self
+
     def execute(self):
+        if self.upsert_datos is not None:
+            filas = self.supabase.datos[self.nombre]
+            llave = ("estudiante_id", "oferta_id")
+            existente = next(
+                (
+                    fila
+                    for fila in filas
+                    if all(fila.get(campo) == self.upsert_datos[campo] for campo in llave)
+                ),
+                None,
+            )
+            if existente:
+                existente.update(self.upsert_datos)
+            else:
+                filas.append(self.upsert_datos)
+            return SimpleNamespace(data=deepcopy(self.upsert_datos))
         filas = [
             fila
             for fila in self.supabase.datos[self.nombre]
@@ -219,6 +241,7 @@ def base_endpoint():
             ),
         ],
         "postulaciones": [{"estudiante_id": ID_ESTUDIANTE, "oferta_id": ID_OFERTA}],
+        "explicaciones": [],
         "habilidades": [
             {"slug": "python", "nombre": "Python"},
             {"slug": "sql", "nombre": "SQL"},
@@ -229,6 +252,7 @@ def base_endpoint():
 
 
 def test_endpoint_estudiante_ordena_y_devuelve_explicacion_nula(cliente, monkeypatch):
+    monkeypatch.setattr(config, "IA_MODO", "fake")
     datos = base_endpoint()
     supabase = instalar_supabase(
         monkeypatch,
@@ -250,7 +274,8 @@ def test_endpoint_estudiante_ordena_y_devuelve_explicacion_nula(cliente, monkeyp
     assert respuesta.status_code == 200
     assert [fila["oferta_id"] for fila in resultados] == [ID_OFERTA_2, ID_OFERTA]
     assert resultados[0]["puntaje"] > resultados[1]["puntaje"]
-    assert resultados[0]["explicacion"] is None
+    assert "Python" in resultados[0]["explicacion"]
+    assert "Excel" in resultados[0]["explicacion"]
     assert resultados[0]["faltantes"] == ["Excel"]
     assert set(resultados[0]["desglose"]) == {"similitud", "obligatorias", "horario", "cercania"}
     assert supabase.consultas_in == [("ofertas", "id", [ID_OFERTA, ID_OFERTA_2])]
@@ -258,6 +283,7 @@ def test_endpoint_estudiante_ordena_y_devuelve_explicacion_nula(cliente, monkeyp
 
 
 def test_endpoint_candidatos_solo_devuelve_visibles_y_exige_duena(cliente, monkeypatch):
+    monkeypatch.setattr(config, "IA_MODO", "fake")
     datos = base_endpoint()
     supabase = instalar_supabase(
         monkeypatch,
@@ -278,7 +304,7 @@ def test_endpoint_candidatos_solo_devuelve_visibles_y_exige_duena(cliente, monke
     assert respuesta.status_code == 200
     assert [fila["estudiante_id"] for fila in resultados] == [ID_ESTUDIANTE]
     assert resultados[0]["postulo"] is True
-    assert resultados[0]["explicacion"] is None
+    assert "Python" in resultados[0]["explicacion"]
     assert resultados[0]["habilidades"] == ["Python", "SQL", "Git"]
     assert resultados[0]["coincidentes"] == ["Python", "Git"]
     assert ("estudiantes", "id", [ID_ESTUDIANTE, ID_ESTUDIANTE_OCULTO]) in supabase.consultas_in
@@ -311,3 +337,123 @@ def test_limite_invalido_se_rechaza_antes_de_consultar_el_matching(cliente, monk
     assert respuesta.status_code == 400
     assert supabase.rpc_llamadas == []
     assert "estudiantes" not in supabase.tablas_consultadas
+
+
+def test_endpoint_explica_solo_top5_y_reutiliza_cache_fake(cliente, monkeypatch):
+    monkeypatch.setattr(config, "IA_MODO", "fake")
+    datos = base_endpoint()
+    ofertas = [datos["ofertas"][0]]
+    for numero in range(2, 8):
+        ofertas.append(
+            oferta(
+                id=f"00000000-0000-4000-b000-{numero:012d}",
+                titulo=f"Oferta ficticia {numero}",
+            )
+        )
+    datos["ofertas"] = ofertas
+    datos["estudiantes"][0]["cv_texto"] = "Texto de CV que nunca debe llegar al LLM."
+    similitudes = [
+        {"oferta_id": fila["id"], "similitud": 0.5} for fila in ofertas
+    ]
+    supabase = instalar_supabase(monkeypatch, datos, {"similitud_ofertas": similitudes})
+    explicaciones_original = ia.explicar
+    entradas = []
+
+    def contar_llamadas(datos_estructurados):
+        entradas.append(deepcopy(datos_estructurados))
+        return explicaciones_original(datos_estructurados)
+
+    monkeypatch.setattr(ia, "explicar", contar_llamadas)
+    headers = {"Authorization": "Bearer token-estudiante"}
+
+    primera = cliente.get("/api/match/estudiante?limite=50", headers=headers)
+    resultados = primera.get_json()["resultados"]
+
+    assert primera.status_code == 200
+    assert len(resultados) == 7
+    assert all(fila["explicacion"] for fila in resultados[:5])
+    assert all(fila["explicacion"] is None for fila in resultados[5:])
+    assert len(entradas) == 5
+    assert len(supabase.datos["explicaciones"]) == 5
+    assert all("cv_texto" not in datos for datos in entradas)
+    assert all("Texto de CV" not in str(datos) for datos in entradas)
+
+    segunda = cliente.get("/api/match/estudiante?limite=50", headers=headers)
+
+    assert segunda.status_code == 200
+    assert len(entradas) == 5
+    assert [fila["explicacion"] for fila in segunda.get_json()["resultados"][:5]] == [
+        fila["explicacion"] for fila in resultados[:5]
+    ]
+
+
+def test_endpoint_candidatos_explica_solo_top5_y_reutiliza_cache_fake(cliente, monkeypatch):
+    monkeypatch.setattr(config, "IA_MODO", "fake")
+    datos = base_endpoint()
+    estudiantes = [datos["estudiantes"][0]]
+    for numero in range(2, 8):
+        estudiantes.append(
+            estudiante(
+                id=f"00000000-0000-4000-a000-{numero:012d}",
+                perfil={"nombre": f"Estudiante ficticio {numero}"},
+            )
+        )
+    datos["estudiantes"] = estudiantes
+    similitudes = [
+        {"estudiante_id": fila["id"], "similitud": 0.5} for fila in estudiantes
+    ]
+    supabase = instalar_supabase(
+        monkeypatch, datos, {"similitud_estudiantes": similitudes}
+    )
+    explicaciones_original = ia.explicar
+    llamadas = []
+
+    def contar_llamadas(datos_estructurados):
+        llamadas.append(deepcopy(datos_estructurados))
+        return explicaciones_original(datos_estructurados)
+
+    monkeypatch.setattr(ia, "explicar", contar_llamadas)
+    headers = {"Authorization": "Bearer token-organizacion"}
+    ruta = f"/api/match/ofertas/{ID_OFERTA}?limite=50"
+
+    primera = cliente.get(ruta, headers=headers)
+    resultados = primera.get_json()["resultados"]
+
+    assert primera.status_code == 200
+    assert len(resultados) == 7
+    assert all(fila["explicacion"] for fila in resultados[:5])
+    assert all(fila["explicacion"] is None for fila in resultados[5:])
+    assert len(llamadas) == 5
+    assert len(supabase.datos["explicaciones"]) == 5
+
+    segunda = cliente.get(ruta, headers=headers)
+
+    assert segunda.status_code == 200
+    assert len(llamadas) == 5
+    assert [fila["explicacion"] for fila in segunda.get_json()["resultados"][:5]] == [
+        fila["explicacion"] for fila in resultados[:5]
+    ]
+
+
+def test_fallo_del_llm_deja_explicacion_nula_y_no_rompe_endpoint(
+    cliente, monkeypatch, caplog
+):
+    datos = base_endpoint()
+    instalar_supabase(
+        monkeypatch,
+        datos,
+        {"similitud_ofertas": [{"oferta_id": ID_OFERTA, "similitud": 0.5}]},
+    )
+
+    def fallar(_datos):
+        raise TimeoutError("timeout simulado")
+
+    monkeypatch.setattr(ia, "explicar", fallar)
+    respuesta = cliente.get(
+        "/api/match/estudiante",
+        headers={"Authorization": "Bearer token-estudiante"},
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.get_json()["resultados"][0]["explicacion"] is None
+    assert "No se pudo generar o recuperar la explicación" in caplog.text

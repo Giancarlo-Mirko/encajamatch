@@ -202,6 +202,62 @@ def _catalogo_habilidades(supabase) -> dict[str, str]:
     return {fila["slug"]: fila["nombre"] for fila in filas}
 
 
+def _datos_explicacion(estudiante: dict, oferta: dict) -> dict:
+    """Prepara solo hechos del match; nunca incluye CV, perfil ni datos personales."""
+    habilidades_estudiante = matching.valores(estudiante.get("habilidades"))
+    habilidades_obligatorias = matching.valores(oferta.get("habilidades_obligatorias"))
+    habilidades_deseables = matching.valores(oferta.get("habilidades_deseables"))
+    solicitadas = set(habilidades_obligatorias + habilidades_deseables)
+    bloques_oferta = set(matching.valores(oferta.get("bloques")))
+    return {
+        "habilidades_coincidentes": [
+            slug for slug in habilidades_estudiante if slug in solicitadas
+        ],
+        "habilidades_faltantes": matching.faltantes(estudiante, oferta),
+        "habilidades_obligatorias": habilidades_obligatorias,
+        "bloques_coincidentes": [
+            bloque
+            for bloque in matching.valores(estudiante.get("bloques"))
+            if bloque in bloques_oferta
+        ],
+        "modalidad": oferta.get("modalidad"),
+    }
+
+
+def _explicacion_cacheada(
+    supabase, id_estudiante: str, id_oferta: str, datos: dict
+) -> str | None:
+    """Lee, genera y guarda la explicación. Un fallo nunca interrumpe el endpoint."""
+    try:
+        consulta = (
+            supabase.table("explicaciones")
+            .select("texto")
+            .eq("estudiante_id", id_estudiante)
+            .eq("oferta_id", id_oferta)
+            .maybe_single()
+            .execute()
+        )
+        fila = consulta.data if consulta else None
+        if fila and fila.get("texto"):
+            return fila["texto"]
+
+        texto = ia.explicar(datos)
+        if not texto:
+            return None
+
+        supabase.table("explicaciones").upsert(
+            {
+                "estudiante_id": id_estudiante,
+                "oferta_id": id_oferta,
+                "texto": texto,
+            }
+        ).execute()
+        return texto
+    except Exception:
+        app.logger.exception("No se pudo generar o recuperar la explicación del match")
+        return None
+
+
 def _ubicacion(fila: dict) -> str | None:
     """Formatea la ubicación contractual o devuelve null para ofertas remotas."""
     if fila.get("modalidad") == "remoto":
@@ -254,11 +310,13 @@ def endpoint_match_estudiante():
         )
 
     resultados = []
+    datos_explicacion_por_oferta = {}
     for oferta in ofertas:
         if not matching.pasa_filtros(estudiante, oferta):
             continue
         puntaje, desglose = matching.puntuar(estudiante, oferta, por_oferta[oferta["id"]])
         organizacion = _relacion(oferta, "organizacion")
+        datos_explicacion_por_oferta[oferta["id"]] = _datos_explicacion(estudiante, oferta)
         resultados.append(
             {
                 "oferta_id": oferta["id"],
@@ -271,7 +329,9 @@ def endpoint_match_estudiante():
                 "horas_semana": oferta["horas_semana"],
                 "puntaje": puntaje,
                 "desglose": desglose,
-                "faltantes": matching.faltantes(estudiante, oferta),
+                "faltantes": datos_explicacion_por_oferta[oferta["id"]][
+                    "habilidades_faltantes"
+                ],
                 "explicacion": None,
             }
         )
@@ -282,6 +342,20 @@ def endpoint_match_estudiante():
         for resultado in resultados:
             resultado["faltantes"] = matching.nombres_habilidades(
                 resultado["faltantes"], catalogo_habilidades
+            )
+            datos = datos_explicacion_por_oferta[resultado["oferta_id"]]
+            for campo in (
+                "habilidades_coincidentes",
+                "habilidades_faltantes",
+                "habilidades_obligatorias",
+            ):
+                datos[campo] = matching.nombres_habilidades(datos[campo], catalogo_habilidades)
+        for resultado in resultados[: min(5, limite)]:
+            resultado["explicacion"] = _explicacion_cacheada(
+                supabase,
+                id_estudiante,
+                resultado["oferta_id"],
+                datos_explicacion_por_oferta[resultado["oferta_id"]],
             )
     return {"resultados": resultados[:limite]}
 
@@ -349,6 +423,7 @@ def endpoint_match_oferta(id_oferta: str):
     ids_postulados = {fila["estudiante_id"] for fila in postulaciones}
 
     resultados = []
+    datos_explicacion_por_estudiante = {}
     for estudiante in estudiantes:
         if not matching.pasa_filtros(estudiante, oferta):
             continue
@@ -360,6 +435,9 @@ def endpoint_match_oferta(id_oferta: str):
         habilidades_pedidas = set(
             matching.valores(oferta.get("habilidades_obligatorias"))
             + matching.valores(oferta.get("habilidades_deseables"))
+        )
+        datos_explicacion_por_estudiante[estudiante["id"]] = _datos_explicacion(
+            estudiante, oferta
         )
         resultados.append(
             {
@@ -389,6 +467,17 @@ def endpoint_match_oferta(id_oferta: str):
             )
             resultado["coincidentes"] = matching.nombres_habilidades(
                 resultado["coincidentes"], catalogo_habilidades
+            )
+            datos = datos_explicacion_por_estudiante[resultado["estudiante_id"]]
+            datos["habilidades_coincidentes"] = resultado["coincidentes"]
+            for campo in ("habilidades_faltantes", "habilidades_obligatorias"):
+                datos[campo] = matching.nombres_habilidades(datos[campo], catalogo_habilidades)
+        for resultado in resultados[: min(5, limite)]:
+            resultado["explicacion"] = _explicacion_cacheada(
+                supabase,
+                resultado["estudiante_id"],
+                id_oferta,
+                datos_explicacion_por_estudiante[resultado["estudiante_id"]],
             )
     return {"resultados": resultados[:limite]}
 
