@@ -376,6 +376,28 @@ insert into public.ofertas (
    '{lun-tarde,mar-tarde,mie-tarde,jue-tarde}', 6, '2027-02-01', 3, 'presencial', '080101',
    'Centro comunitario ficticio en Cusco', null, 1, '2027-06-30', null, 'Acompañamiento y constancia de voluntariado.', 'publicada');
 
+-- Trampas semánticas (EM-32): copian de la oferta correcta de un par todo lo que mira el puntaje
+-- estructurado (carreras, ciclo, habilidades, horario, horas, modalidad y ubicación), pero son de otro tema.
+-- Sin IA empatan con la correcta; solo la similitud de los embeddings puede separarlas.
+insert into public.ofertas (
+  id, organizacion_id, tipo, titulo, actividades, responsabilidades, carreras, ciclo_min,
+  habilidades_obligatorias, habilidades_deseables, bloques, horas_semana, fecha_inicio,
+  duracion_meses, modalidad, ubigeo, direccion, dias_presenciales, vacantes, fecha_limite, subvencion,
+  beneficios, estado
+) values
+  -- Trampa de …06 (estudiante4, análisis de datos): soporte técnico de equipos, no análisis.
+  ('00000000-0000-4000-b000-000000000039', '00000000-0000-4000-a000-0000000000a2', 'practica_preprofesional',
+   'Practicante de soporte técnico e inventario de equipos',
+   'Atender tickets de mesa de ayuda, configurar laptops nuevas y mantener el inventario de hardware de la oficina.', 'Registrar incidencias resueltas y actualizar la ficha técnica de cada equipo.',
+   '{ingenieria-de-sistemas,ingenieria-de-software,estadistica,economia}', 6, '{python,sql}', '{power-bi,git}', '{lun-tarde,mie-tarde,jue-tarde}', 20,
+   '2027-01-11', 5, 'remoto', null, null, null, 2, '2026-12-28', 1000, 'Acompañamiento semanal y certificado de prácticas.', 'publicada'),
+  -- Trampa de …10 (estudiante8, diseño para redes): interfaz de una app interna, no campaña gráfica.
+  ('00000000-0000-4000-b000-000000000040', '00000000-0000-4000-a000-0000000000a1', 'voluntariado',
+   'Diseño de pantallas para app de inventario de bodega',
+   'Prototipar formularios y flujos de registro de stock para una aplicación móvil interna.', 'Documentar componentes de interfaz y validar la usabilidad con el equipo de almacén.',
+   '{diseno-grafico,ciencias-de-la-comunicacion,marketing}', 4, '{figma,diseno-grafico}', '{redes-sociales,edicion-de-video}', '{mar-tarde,mie-tarde,jue-tarde,vie-tarde}', 12,
+   '2027-01-10', 3, 'remoto', null, null, null, 3, '2027-01-02', null, 'Constancia de voluntariado y portafolio de piezas.', 'publicada');
+
 -- ───────────────────── Postulaciones ─────────────────────
 insert into public.postulaciones (estudiante_id, oferta_id, estado) values
   ('00000000-0000-4000-a000-0000000000e1', '00000000-0000-4000-b000-000000000001', 'enviada');
