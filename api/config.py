@@ -17,8 +17,9 @@ DIMENSIONES = 1536  # text-embedding-3-small
 
 # Puntaje = 100 × Σ peso × componente. Los pesos deben sumar 1.
 PESOS = {"similitud": 0.5, "obligatorias": 0.2, "horario": 0.15, "cercania": 0.15}
-# La similitud de coseno se normaliza a 0–1 con este rango. Se calibra con el set de evaluación (EM-8).
-SIM_MIN, SIM_MAX = 0.2, 0.7
+# La similitud de coseno se normaliza a 0–1 con este rango. Calibrado en EM-32 con el seed y
+# text-embedding-3-small: va de 0.32 a 0.81, y las ofertas correctas del set, de 0.745 a 0.813.
+SIM_MIN, SIM_MAX = 0.35, 0.85
 
 
 @cache
