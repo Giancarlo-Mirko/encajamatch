@@ -90,10 +90,11 @@ async function Listado({ searchParams }: Pick<PageProps<"/ofertas">, "searchPara
 
   const total = count ?? 0;
   const paginas = Math.ceil(total / POR_PAGINA);
-  // Un enlace guardado puede apuntar a una página que ya no existe (vencieron ofertas): va a la última.
-  if (pagina > 1 && pagina > paginas) redirect(enlace(filtros, Math.max(paginas, 1)));
-  const activos = Object.values(filtros).filter(Boolean).length;
   const lista = ofertas ?? [];
+  // Un enlace guardado puede apuntar a una página que ya no existe (vencieron ofertas): vuelve a la primera.
+  // Fuera de rango PostgREST responde 416 sin el total, así que no se puede saber cuál es la última.
+  if (pagina > 1 && lista.length === 0) redirect(enlace(filtros, 1));
+  const activos = Object.values(filtros).filter(Boolean).length;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_1fr] lg:items-start">

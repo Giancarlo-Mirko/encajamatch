@@ -905,7 +905,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
    - La redirección a `/login?volver=` conserva los parámetros.
    - «1 mes» en vez de «1 meses».
    - Sin sesión, una oferta vencida muestra «Postulaciones cerradas».
-   - Una página del listado que ya no existe lleva a la última.
+   - Una página del listado que ya no existe lleva a la primera.
    - La subvención tiene tope (`numeric(8,2)`) y su error se explica.
    - Candidatos con 409 no ofrece «Reintentar».
    - El mensaje al postular con 42501 menciona las dos causas (oferta cerrada o sin CV).
@@ -919,7 +919,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Sin sesión, una oferta vencida muestra «Postulaciones cerradas» en vez de «Postular».
 - Un estudiante nuevo que sube el CV desde el perfil puede volver y guardar su perfil.
 - Con solo el CV subido, la barra del perfil sigue pidiendo los datos obligatorios.
-- Una página del listado que ya no existe lleva a la última.
+- Una página del listado que ya no existe lleva a la primera.
 - Una subvención mayor que la que admite la BD se explica en el campo.
 - Si los candidatos responden 409, se explica el motivo sin un «Reintentar» que no sirve.
 - La base de datos no deja saltarse un paso en el estado de una postulación.

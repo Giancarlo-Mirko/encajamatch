@@ -114,9 +114,9 @@ test("Con solo el CV subido, la barra del perfil sigue pidiendo los datos obliga
   await expect(barra.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "17");
 });
 
-test("Una página del listado que ya no existe lleva a la última", async ({ page }) => {
+test("Una página del listado que ya no existe lleva a la primera", async ({ page }) => {
   await page.goto("/ofertas?tipo=voluntariado&pagina=999");
-  await expect(page).toHaveURL(/\/ofertas\?tipo=voluntariado(&pagina=\d+)?$/);
+  await expect(page).toHaveURL(/\/ofertas\?tipo=voluntariado$/);
   await expect(page.getByRole("article").first()).toBeVisible();
 });
 
