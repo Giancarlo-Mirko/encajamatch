@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import random
+import re
 from functools import cache
 from pathlib import Path
 
@@ -139,10 +140,11 @@ def explicar(datos: dict) -> str | None:
     contenido = respuesta.choices[0].message.content
     if not contenido or not contenido.strip():
         return None
-    lineas = [linea.strip() for linea in contenido.splitlines() if linea.strip()]
-    if not 2 <= len(lineas) <= 3:
-        raise ValueError("El LLM no devolvió 2 o 3 líneas de explicación.")
-    return "\n".join(lineas)
+    # El modelo a veces junta las oraciones en un párrafo: se separan por oración, no por línea.
+    oraciones = [o.strip() for o in re.split(r"\n|(?<=[.!?])\s+", contenido) if o.strip()]
+    if not 2 <= len(oraciones) <= 3:
+        raise ValueError("El LLM no devolvió 2 o 3 oraciones de explicación.")
+    return "\n".join(oraciones)
 
 
 @cache
