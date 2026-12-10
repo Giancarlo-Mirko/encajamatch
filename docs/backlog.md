@@ -26,7 +26,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
 | **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
-| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix, cada una con su tag | EM-36 a EM-38 |
+| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix, cada una con su tag | EM-36 a EM-39 |
 
 ### Día a día
 
@@ -64,7 +64,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | E2 · Ofertas | EM-13 a EM-15 y EM-35 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
-| E5 · Plataforma | EM-24, EM-25 y EM-36 a EM-38 |
+| E5 · Plataforma | EM-24, EM-25 y EM-36 a EM-39 |
 
 ---
 
@@ -872,7 +872,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 1. Mover `(publico)/page.tsx` a `(inicio)/page.tsx`: la landing deja de usar el layout de `(publico)`.
 2. `components/cabecera-publica.tsx`: logo y «Ofertas»; sin sesión, «Ingresar» y «Crear cuenta» (en móvil, «Crear cuenta» va en la portada); con sesión, «Mi panel» (`PANEL_DE_ROL`: el primer ítem del menú de cada rol) y «Cerrar sesión» (solo ícono en móvil). `(publico)/layout.tsx` la usa sin sesión.
 3. La landing: portada con un ejemplo de recomendación (las piezas de `TarjetaOferta`: anillo y `DesgloseMatch`), las 3 ofertas vigentes más recientes de la BD, «Cómo funciona», «Para estudiantes» y «Para organizaciones», privacidad, un cierre con «Explorar ofertas» y el pie. Con sesión, la portada ofrece «Ir a mi panel» en vez de «Crear cuenta gratis».
-4. `usuarioActual()` con `cache()` (la cabecera y la portada la piden en la misma petición). Los componentes que leen la sesión dentro de un `<Suspense>` hacen antes `await connection()`: Supabase mira la hora para ver si el token venció, y sin esto `npm run dev` avisaba de `Date.now()` en `/`.
+4. `usuarioActual()` con `cache()` (la cabecera y la portada la piden en la misma petición). Los componentes que leen la sesión dentro de un `<Suspense>` hacen antes `await connection()`: Supabase mira la hora para ver si el token venció, y sin esto `npm run dev` avisaba de `Date.now()` en `/`. (EM-39 lo cambia por `"use cache: private"` y quita esos `connection()`.)
 5. `e2e/em37-landing.spec.ts`. En `em36`, `/` sale de la prueba «con sesión», porque ya no usa el menú de la app.
 
 **Criterios:**
@@ -891,7 +891,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **Historia:** Como usuario de EncajaMatch, quiero que la app no me muestre mensajes engañosos ni me bloquee en casos poco comunes, para confiar en lo que veo.
 
 **Incluye:** los errores de la lista de abajo, cada uno con su test.
-**No incluye:** funciones nuevas ni cambios de diseño. Tampoco el aviso de `Date.now()` que `npm run dev` muestra en las páginas privadas (pendiente de EM-4): no se ve en el build ni en producción.
+**No incluye:** funciones nuevas ni cambios de diseño. Tampoco el aviso de `Date.now()` que `npm run dev` muestra en las páginas privadas: no se ve en el build ni en producción (lo resuelve EM-39).
 
 **Cómo hacerlo:**
 1. **Fecha de Lima en la BD y en Flask.** La BD y Vercel corren en UTC. Con `current_date`, el último día de una oferta dejaba de aceptar postulaciones y de salir en las recomendaciones a las 19:00 de Lima, aunque la web la mostraba vigente. Migración `em38_fecha_lima_y_transiciones`: `hoy_en_lima()` en la política «postulaciones: postular» y en `similitud_ofertas`. En Flask, `hoy_en_lima()` (UTC−5 fijo: Perú no cambia de hora). En el formulario de ofertas, la fecha mínima también es la de Lima.
@@ -925,3 +925,26 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - La base de datos no deja saltarse un paso en el estado de una postulación.
 - «Reintentar» en la página sin conexión vuelve a pedir la misma URL, con sus parámetros.
 - Flask: un id que no es UUID da 404; un estudiante sin carrera recibe 409; un CV escaneado no lo deja sin vector; «hoy» es la fecha de Lima; la explicación recibe la modalidad legible; una oferta vencida da 409 con su motivo.
+
+### EM-39 · Navegación sin pestañeo y esqueleto de carga
+**Área:** web · **Prioridad:** Debería · **Sprint:** 3 · **Depende de:** EM-36, EM-38 · **Toca:** `web/src/lib/auth.ts`, `web/src/lib/rol-visto.ts` (nuevo), `web/src/app/(publico)/layout.tsx`, `web/src/components/{navegacion-app,boton-cerrar-sesion,marco-app,control-de-rol}.tsx`, un `loading.tsx` en cada página de `estudiante/`, `organizacion/` y `admin/`, las páginas de perfil
+
+**Objetivo:** Al terminar, pasar del panel a «Ofertas» no hace desaparecer el menú de la app, y al abrir una página privada se ve al instante un esqueleto de carga en vez de quedarse en la página anterior.
+
+**Historia:** Como usuario con sesión, quiero que el menú no parpadee al moverme por la app y ver que mi clic hizo algo, para que se sienta como una app profesional.
+
+**Incluye:** el fallback de `(publico)/layout.tsx`, `usuarioActual()` con `"use cache: private"`, un `loading.tsx` por página privada y el aviso de `Date.now()` de `npm run dev` en las páginas privadas.
+**No incluye:** la recarga completa (F5) de `/ofertas` con sesión: ahí no hay un menú anterior y se ve un instante la cabecera pública. Tampoco esqueletos a la medida de cada página: todas usan el de `MarcoApp`.
+
+**Cómo hacerlo:**
+1. **El pestañeo.** En `/ofertas` el menú depende de la sesión y va dentro de un `<Suspense>` cuyo fallback era la cabecera pública. En las páginas privadas el rol viene del layout y el menú sale al instante; en `/ofertas` primero se veía la cabecera pública y después el menú. Medido con Playwright: en dev, 19 frames sin menú; en producción, 1 frame cuando la máquina va lenta, y más si se hace clic antes de que termine el prefetch.
+2. `lib/rol-visto.ts`: el rol del último menú de la app que se mostró en la pestaña (lo guarda `NavegacionApp`). El fallback de `(publico)/layout.tsx` (`SegunRolVisto`) muestra ese menú y, si no hay ninguno, la cabecera pública. «Cerrar sesión» lo olvida. Solo decide lo que se ve un instante: lo que queda lo decide el servidor.
+3. `usuarioActual()` con `"use cache: private"`: Supabase puede mirar la hora sin `connection()`, y lo que depende de la sesión entra en el App Shell que el navegador precarga. Solo devuelve `id` y `rol`: el nombre se edita en el perfil, y las páginas de perfil lo consultan aparte para no mostrar uno viejo. Se quitan los `connection()` que había para esto (EM-37).
+4. **El esqueleto.** `exigirRol()` hace `connection()` (las páginas consultan Supabase después) y cada página privada tiene su `loading.tsx` con el esqueleto de `MarcoApp`. Va en la carpeta de cada página y no una vez por sección: al navegar entre páginas hermanas solo se vuelve a renderizar lo que está debajo del layout compartido. Así desaparece el aviso de `Date.now()` de `npm run dev` y el clic tiene respuesta al instante.
+5. `e2e/em39-navegacion.spec.ts`. El esqueleto se mide con el build de producción (`next build && next start`): en dev dura lo que tarda el servidor local y la prueba no es estable.
+
+**Criterios:**
+- Al pasar del panel a «Ofertas», el menú de la app no desaparece en ningún momento.
+- Después de cerrar sesión, «Ofertas» no muestra el menú de la app ni un instante.
+- Al abrir otra página privada desde el menú, se ve el esqueleto de carga mientras llega (medido con el build de producción, ver «Cómo hacerlo»).
+- `npm run dev` no avisa de `Date.now()` ni de datos sin caché en las páginas privadas.
