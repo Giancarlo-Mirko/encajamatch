@@ -25,7 +25,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-36 |
 
 ### Día a día
 
@@ -63,7 +63,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | E2 · Ofertas | EM-13 a EM-15 y EM-35 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
-| E5 · Plataforma | EM-24, EM-25 |
+| E5 · Plataforma | EM-24, EM-25 y EM-36 |
 
 ---
 
@@ -833,3 +833,26 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Solo el rol admin puede entrar.
 - Dada una organización verificada, entonces ya puede publicar ofertas (EM-13).
 - Una oferta despublicada desaparece del listado y de las recomendaciones.
+
+### EM-36 · Sesión en las páginas públicas
+**Área:** web · **Prioridad:** Debe · **Sprint:** 2 (hotfix) · **Depende de:** EM-4 · **Toca:** `web/src/app/(publico)/layout.tsx`, `web/src/app/(auth)/acciones.ts`
+
+**Objetivo:** Al terminar, quien tiene la sesión abierta no pierde su menú al entrar a una página pública, y nunca ve «Ingresar».
+
+**Historia:** Como estudiante o admin, quiero seguir viendo mi menú cuando abro «Ofertas», para volver a mi panel o cerrar sesión sin escribir la URL.
+
+**Incluye:** la cabecera de `(publico)/layout.tsx` (`/`, `/ofertas`, `/ofertas/[id]` y `/privacidad`) según la sesión.
+**No incluye:** cambios en la navegación de las secciones privadas (EM-4) ni en el contenido de las páginas públicas.
+
+**Cómo hacerlo:**
+1. En `(publico)/layout.tsx`, lee la sesión con `usuarioActual()` dentro de un `<Suspense>` (Cache Components).
+2. Sin sesión: la cabecera de siempre («Ofertas» e «Ingresar»).
+3. Con sesión: el mismo menú de la app que usa `MarcoApp` (`NavegacionApp` con el rol: lateral desde `md` y barra inferior en móvil, con «Cerrar sesión»). El contenido deja el espacio del menú.
+4. Al iniciar sesión, crear la cuenta o cerrarla, `revalidatePath("/", "layout")` antes del `redirect`: Next conserva montado el layout público y, sin esto, seguiría mostrando la sesión anterior.
+5. `e2e/em36-sesion-paginas-publicas.spec.ts`.
+
+**Criterios:**
+- Dado un estudiante o un admin con sesión, cuando entra a `/ofertas`, entonces ve su menú con «Ofertas» marcado y puede volver a su inicio o cerrar sesión.
+- Con la sesión abierta, ninguna página pública muestra «Ingresar».
+- Sin sesión, las páginas públicas se ven como antes, con «Ingresar».
+- A 360 px no hay scroll horizontal y la barra inferior no tapa el contenido.
