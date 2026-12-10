@@ -26,7 +26,8 @@ export function MarcoApp({ rol, children }: { rol: Rol; children: ReactNode }) {
   );
 }
 
-function CargandoPagina() {
+/** Esqueleto mientras carga una página privada: lo usan MarcoApp y el loading.tsx de cada página privada (EM-39). */
+export function CargandoPagina() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4" aria-busy="true" aria-label="Cargando">
       <Skeleton className="h-8 w-48" />

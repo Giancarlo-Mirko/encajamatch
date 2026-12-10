@@ -11,11 +11,14 @@ export const metadata: Metadata = { title: "Mi organización" };
 export default async function Pagina() {
   const usuario = await exigirRol("organizacion");
   const supabase = await crearClienteServidor();
-  const { data: organizacion } = await supabase
-    .from("organizaciones")
-    .select("nombre, tipo, ruc, descripcion, compromiso_datos_en, verificada")
-    .eq("id", usuario.id)
-    .maybeSingle();
+  const [{ data: organizacion }, { data: cuenta }] = await Promise.all([
+    supabase
+      .from("organizaciones")
+      .select("nombre, tipo, ruc, descripcion, compromiso_datos_en, verificada")
+      .eq("id", usuario.id)
+      .maybeSingle(),
+    supabase.from("perfiles").select("nombre").eq("id", usuario.id).single(),
+  ]);
 
   return (
     <section className="mx-auto w-full max-w-3xl space-y-6">
@@ -45,10 +48,10 @@ export default async function Pagina() {
 
       <FormularioOrganizacion
         organizacionId={usuario.id}
-        nombreDelRegistro={usuario.nombre}
+        nombreDelRegistro={cuenta?.nombre ?? ""}
         organizacion={organizacion}
       />
-      <DatosDeCuenta nombre={usuario.nombre} />
+      <DatosDeCuenta nombre={cuenta?.nombre ?? ""} />
     </section>
   );
 }
