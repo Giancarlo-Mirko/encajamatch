@@ -859,7 +859,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - A 360 px no hay scroll horizontal y la barra inferior no tapa el contenido.
 
 ### EM-37 · Landing nueva con cabecera según la sesión
-**Área:** web · **Prioridad:** Debería · **Sprint:** 3 · **Depende de:** EM-36 · **Toca:** `web/src/app/(inicio)/page.tsx` (la landing sale de `(publico)`), `web/src/components/cabecera-publica.tsx`, `web/src/app/(publico)/layout.tsx`, `web/src/lib/auth.ts`
+**Área:** web · **Prioridad:** Debería · **Sprint:** 3 · **Depende de:** EM-36 · **Toca:** `web/src/app/(inicio)/page.tsx` (la landing sale de `(publico)`), `web/src/components/cabecera-publica.tsx`, `web/src/app/(publico)/layout.tsx`, `web/src/lib/auth.ts`, `web/src/components/control-de-rol.tsx`
 
 **Objetivo:** Al terminar, la landing explica qué es EncajaMatch y para quién es, y quien tiene la sesión abierta la ve con una cabecera arriba («Mi panel» y «Cerrar sesión»), no dentro del menú de la app.
 
@@ -872,7 +872,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 1. Mover `(publico)/page.tsx` a `(inicio)/page.tsx`: la landing deja de usar el layout de `(publico)`.
 2. `components/cabecera-publica.tsx`: logo y «Ofertas»; sin sesión, «Ingresar» y «Crear cuenta» (en móvil, «Crear cuenta» va en la portada); con sesión, «Mi panel» (`PANEL_DE_ROL`: el primer ítem del menú de cada rol) y «Cerrar sesión» (solo ícono en móvil). `(publico)/layout.tsx` la usa sin sesión.
 3. La landing: portada con un ejemplo de recomendación (las piezas de `TarjetaOferta`: anillo y `DesgloseMatch`), las 3 ofertas vigentes más recientes de la BD, «Cómo funciona», «Para estudiantes» y «Para organizaciones», privacidad, un cierre con «Explorar ofertas» y el pie. Con sesión, la portada ofrece «Ir a mi panel» en vez de «Crear cuenta gratis».
-4. `usuarioActual()` con `cache()` (la cabecera y la portada la piden en la misma petición) y `await connection()` antes de leer la sesión: Supabase mira la hora para ver si el token venció, y sin esto `npm run dev` avisaba de `Date.now()` en `/` y en las secciones privadas.
+4. `usuarioActual()` con `cache()` (la cabecera y la portada la piden en la misma petición). Los componentes que leen la sesión dentro de un `<Suspense>` hacen antes `await connection()`: Supabase mira la hora para ver si el token venció, y sin esto `npm run dev` avisaba de `Date.now()` en `/`.
 5. `e2e/em37-landing.spec.ts`. En `em36`, `/` sale de la prueba «con sesión», porque ya no usa el menú de la app.
 
 **Criterios:**

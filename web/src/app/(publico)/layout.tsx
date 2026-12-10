@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { BotonCerrarSesion } from "@/components/boton-cerrar-sesion";
 import { CabeceraPublica } from "@/components/cabecera-publica";
@@ -22,6 +23,7 @@ export default function LayoutPublico({ children }: { children: ReactNode }) {
 }
 
 async function CabeceraSegunSesion() {
+  await connection(); // ver usuarioActual
   const usuario = await usuarioActual();
   if (!usuario) return <CabeceraPublica usuario={null} />;
   return (

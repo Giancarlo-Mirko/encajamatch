@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { cache } from "react";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import type { Enums } from "@/types/supabase";
@@ -21,11 +20,12 @@ export const PANEL_DE_ROL: Record<Rol, string> = {
 
 /**
  * Usuario con sesión y su rol, o null. Lee cookies: úsalo dentro de un <Suspense>.
+ * Supabase mira la hora para saber si el token venció: quien la llama dentro de un <Suspense> hace antes
+ * `await connection()`, o Next avisa de Date.now() al prerenderizar. No va aquí: las páginas también la
+ * llaman (exigirRol) fuera de un <Suspense> propio y Next lo marcaría al navegar.
  * cache(): la cabecera y la página lo piden en la misma petición y se consulta una sola vez.
  */
 export const usuarioActual = cache(async function usuarioActual() {
-  // Supabase mira la hora para saber si el token venció: sin connection(), Next avisa de Date.now() al prerenderizar.
-  await connection();
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
   const id = data?.claims?.sub;

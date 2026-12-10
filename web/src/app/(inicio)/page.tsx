@@ -47,6 +47,7 @@ export default function Inicio() {
 }
 
 async function CabeceraSegunSesion() {
+  await connection(); // ver usuarioActual
   return <CabeceraPublica usuario={await usuarioActual()} />;
 }
 
@@ -87,6 +88,7 @@ function Portada() {
 }
 
 async function LlamadosSegunSesion() {
+  await connection(); // ver usuarioActual
   return <Llamados usuario={await usuarioActual()} />;
 }
 
