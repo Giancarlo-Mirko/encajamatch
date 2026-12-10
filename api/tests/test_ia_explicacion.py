@@ -76,7 +76,7 @@ def test_explicar_real_usa_modelo_temperatura_baja_datos_estructurados_y_timeout
     assert "CV privado" not in llamada["messages"][1]["content"]
 
 
-def test_explicar_real_rechaza_respuesta_que_no_tenga_2_o_3_lineas(monkeypatch):
+def test_explicar_real_rechaza_respuesta_que_no_tenga_2_o_3_oraciones(monkeypatch):
     class Completions:
         def create(self, **_parametros):
             return SimpleNamespace(
@@ -93,5 +93,27 @@ def test_explicar_real_rechaza_respuesta_que_no_tenga_2_o_3_lineas(monkeypatch):
     monkeypatch.setattr(config, "IA_MODO", "real")
     monkeypatch.setattr(ia, "_openai", lambda: cliente_falso)
 
-    with pytest.raises(ValueError, match="2 o 3 líneas"):
+    with pytest.raises(ValueError, match="2 o 3 oraciones"):
         ia.explicar(datos_ejemplo())
+
+
+def test_explicar_real_separa_en_lineas_un_parrafo_de_3_oraciones(monkeypatch):
+    """Con IA real, gpt-4o-mini suele devolver las oraciones en un solo párrafo (EM-32)."""
+    parrafo = "Coinciden Figma y Diseño gráfico. Comparten la tarde del martes. La modalidad es remota."
+
+    class Completions:
+        def create(self, **_parametros):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=parrafo))])
+
+    class ClienteFalso:
+        chat = SimpleNamespace(completions=Completions())
+
+        def with_options(self, **_parametros):
+            return self
+
+    monkeypatch.setattr(config, "IA_MODO", "real")
+    monkeypatch.setattr(ia, "_openai", lambda: ClienteFalso())
+
+    assert ia.explicar(datos_ejemplo()) == (
+        "Coinciden Figma y Diseño gráfico.\nComparten la tarde del martes.\nLa modalidad es remota."
+    )
