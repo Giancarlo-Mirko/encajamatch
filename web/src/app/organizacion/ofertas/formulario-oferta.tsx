@@ -46,14 +46,15 @@ function mensajeDeError(error: PostgrestError | null) {
     case "23503":
       return "Completa el perfil de tu organización antes de crear ofertas.";
     case "23514":
+    case "22003": // número fuera del rango de la columna
       return "Faltan datos obligatorios o hay un valor fuera de rango. Revisa el formulario.";
     default:
       return "No pudimos guardar la oferta. Revisa tu conexión e inténtalo de nuevo.";
   }
 }
 
-/** Fecha local en formato AAAA-MM-DD, como los inputs de fecha. */
-const hoy = () => new Date().toLocaleDateString("en-CA");
+/** Hoy en Lima, en formato AAAA-MM-DD como los inputs de fecha (la BD también compara con Lima, EM-38). */
+const hoy = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });
 
 /** Formulario de EM-13, para crear y para editar. Guarda directo en Supabase: la RLS lo protege. */
 export function FormularioOferta({ organizacionId, verificada, carreras, habilidades, oferta }: Props) {

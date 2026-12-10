@@ -12,7 +12,7 @@ import { candidatos, ErrorApi, type ResultadoCandidato } from "@/lib/api";
 
 type Estado =
   | { tipo: "cargando" }
-  | { tipo: "error"; mensaje: string }
+  | { tipo: "error"; mensaje: string; reintentar: boolean }
   | { tipo: "listo"; resultados: ResultadoCandidato[] };
 
 /** Pide los candidatos a Flask con la sesión del navegador. Flask ya no devuelve CV ni correo. */
@@ -30,6 +30,8 @@ export function ListaCandidatos({ ofertaId }: { ofertaId: string }) {
           setEstado({
             tipo: "error",
             mensaje: e instanceof ErrorApi ? e.message : "No pudimos cargar los candidatos. Inténtalo de nuevo.",
+            // 409: la oferta venció o no está lista; reintentar no cambia nada.
+            reintentar: !(e instanceof ErrorApi && e.status === 409),
           }),
       );
     return () => {
@@ -51,16 +53,22 @@ export function ListaCandidatos({ ofertaId }: { ofertaId: string }) {
       <div role="alert" className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-10 text-center">
         <CircleAlert className="size-10 text-destructive" aria-hidden />
         <p className="max-w-sm text-sm">{estado.mensaje}</p>
-        <Button
-          variant="outline"
-          className="h-11 px-5"
-          onClick={() => {
-            setEstado({ tipo: "cargando" });
-            setIntento((n) => n + 1);
-          }}
-        >
-          Reintentar
-        </Button>
+        {!estado.reintentar ? (
+          <Link href="/organizacion/ofertas" className={buttonVariants({ variant: "outline", className: "h-11 px-5" })}>
+            Ver mis ofertas
+          </Link>
+        ) : (
+          <Button
+            variant="outline"
+            className="h-11 px-5"
+            onClick={() => {
+              setEstado({ tipo: "cargando" });
+              setIntento((n) => n + 1);
+            }}
+          >
+            Reintentar
+          </Button>
+        )}
       </div>
     );
   }

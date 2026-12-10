@@ -332,7 +332,7 @@ function Privacidad() {
             datos para recomendarte ofertas.
           </p>
         </div>
-        <Link href="/privacidad" className="font-medium underline underline-offset-4">
+        <Link href="/privacidad" className="py-2 font-medium underline underline-offset-4">
           Política de privacidad
         </Link>
       </div>
@@ -365,10 +365,10 @@ function Pie() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
         <Logo />
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/ofertas" className="hover:text-foreground">
+          <Link href="/ofertas" className="py-2 hover:text-foreground">
             Ofertas
           </Link>
-          <Link href="/privacidad" className="hover:text-foreground">
+          <Link href="/privacidad" className="py-2 hover:text-foreground">
             Privacidad
           </Link>
         </nav>

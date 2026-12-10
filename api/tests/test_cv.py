@@ -186,7 +186,7 @@ def test_endpoint_ignora_cv_path_manipulado_y_descarga_solo_ruta_propia(cliente,
     assert supabase.datos["explicaciones"] == []
 
 
-def test_pdf_escaneado_responde_422_y_marca_error(cliente, monkeypatch):
+def test_pdf_escaneado_responde_422_y_rehace_el_vector_solo_con_el_perfil(cliente, monkeypatch):
     pdf_bytes = (RUTA_FIXTURES / "cv_imagen.pdf").read_bytes()
     supabase = instalar_supabase(monkeypatch, pdf_bytes)
     supabase.datos["estudiantes"][0]["cv_texto"] = "Texto del CV anterior que ya fue reemplazado."
@@ -200,7 +200,8 @@ def test_pdf_escaneado_responde_422_y_marca_error(cliente, monkeypatch):
     assert respuesta.get_json() == {
         "error": "Tu CV parece una imagen escaneada; sube un PDF con texto."
     }
-    assert supabase.datos["estudiantes"][0]["embedding_estado"] == "error"
+    # EM-38: el estudiante no se queda sin recomendaciones por un PDF escaneado.
+    assert supabase.datos["estudiantes"][0]["embedding_estado"] == "listo"
     assert supabase.datos["estudiantes"][0]["cv_texto"] is None
 
 

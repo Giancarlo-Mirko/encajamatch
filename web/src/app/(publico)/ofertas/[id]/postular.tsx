@@ -87,7 +87,7 @@ export function Postular({ estudianteId, ofertaId, titulo, tieneCv, yaPostulo, v
     }
     setError(
       error.code === "42501"
-        ? "Esta oferta ya no recibe postulaciones."
+        ? "No pudimos enviar tu postulación: la oferta ya cerró o ya no tienes un CV subido. Recarga la página."
         : "No pudimos enviar tu postulación. Revisa tu conexión e inténtalo de nuevo.",
     );
   }
