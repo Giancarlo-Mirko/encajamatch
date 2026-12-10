@@ -227,6 +227,9 @@ isOneToOne: false
 "es_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"hoy_en_lima":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "mi_rol":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["rol"]
                            },
