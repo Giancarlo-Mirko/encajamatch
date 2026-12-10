@@ -27,7 +27,8 @@ for (const rol of ["estudiante", "admin"] as const) {
 
 test("Con la sesión abierta, ninguna página pública muestra «Ingresar»", async ({ page }) => {
   await iniciarSesion(page, "estudiante");
-  for (const ruta of ["/", "/ofertas", "/privacidad"]) {
+  // "/" tiene su propia cabecera desde EM-37 (con «Mi panel»): la cubre em37-landing.spec.ts.
+  for (const ruta of ["/ofertas", "/privacidad"]) {
     await page.goto(ruta);
     await expect(menu(page).getByRole("link", { name: "Ofertas" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Ingresar" })).toHaveCount(0);
