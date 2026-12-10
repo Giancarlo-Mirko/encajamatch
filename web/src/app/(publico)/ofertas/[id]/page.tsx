@@ -7,7 +7,7 @@ import { BadgeCheck } from "lucide-react";
 import { Seccion } from "@/components/formulario";
 import { GrillaBloques } from "@/components/grilla-bloques";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { MODALIDADES, TIPOS } from "@/app/organizacion/ofertas/oferta";
 import { usuarioActual } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -57,13 +57,14 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
     nombres(supabase, "habilidades", [...oferta.habilidades_obligatorias, ...oferta.habilidades_deseables]),
     nombres(supabase, "carreras", oferta.carreras),
   ]);
+  const vencida = Boolean(oferta.fecha_limite && oferta.fecha_limite < hoyEnLima());
   const estudiante = usuario?.rol === "estudiante" ? await datosParaPostular(supabase, usuario.id, oferta.id) : null;
   const ubigeo = oferta.ubigeos;
   const chips = [
     oferta.tipo && TIPOS[oferta.tipo],
     oferta.modalidad && MODALIDADES[oferta.modalidad],
     oferta.horas_semana && `${oferta.horas_semana} h por semana`,
-    oferta.duracion_meses && `${oferta.duracion_meses} ${oferta.duracion_meses === 1 ? "mes" : "meses"}`,
+    oferta.duracion_meses && meses(oferta.duracion_meses),
   ].filter((c): c is string => Boolean(c));
 
   return (
@@ -90,7 +91,11 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
           </ul>
         )}
         {/* La organización y el admin no postulan. */}
-        {!usuario ? (
+        {!usuario && vencida ? (
+          <Button type="button" disabled className="h-11 w-full sm:w-auto sm:px-8">
+            Postulaciones cerradas
+          </Button>
+        ) : !usuario ? (
           <Link
             href={`/login?volver=${encodeURIComponent(`/ofertas/${oferta.id}`)}`}
             className={buttonVariants({ className: "h-11 w-full sm:w-auto sm:px-8" })}
@@ -105,7 +110,7 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
               titulo={oferta.titulo}
               tieneCv={Boolean(estudiante.cv)}
               yaPostulo={estudiante.postulo}
-              vencida={Boolean(oferta.fecha_limite && oferta.fecha_limite < hoyEnLima())}
+              vencida={vencida}
             />
           )
         )}
@@ -149,7 +154,7 @@ async function Detalle({ params }: Pick<PageProps<"/ofertas/[id]">, "params">) {
       <Seccion titulo="Condiciones">
         <Datos>
           <Dato nombre="Inicio">{fecha(oferta.fecha_inicio)}</Dato>
-          <Dato nombre="Duración">{oferta.duracion_meses && `${oferta.duracion_meses} meses`}</Dato>
+          <Dato nombre="Duración">{oferta.duracion_meses && meses(oferta.duracion_meses)}</Dato>
           <Dato nombre="Vacantes">{oferta.vacantes}</Dato>
           <Dato nombre="Postula hasta">{fecha(oferta.fecha_limite)}</Dato>
           <Dato nombre="Subvención mensual">
@@ -178,6 +183,8 @@ async function datosParaPostular(supabase: Cliente, estudianteId: string, oferta
   ]);
   return { cv: fila?.cv_path ?? null, postulo: (count ?? 0) > 0 };
 }
+
+const meses = (n: number) => `${n} ${n === 1 ? "mes" : "meses"}`;
 
 /** "2026-12-02": la fecha de hoy en Lima, comparable con fecha_limite. */
 const hoyEnLima = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Lima" });

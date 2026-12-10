@@ -37,7 +37,7 @@ export async function actualizarSesion(request: NextRequest) {
   if (!data?.claims && esPrivada(ruta)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.search = `?volver=${encodeURIComponent(ruta)}`;
+    url.search = `?volver=${encodeURIComponent(ruta + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
   }
   return respuesta;

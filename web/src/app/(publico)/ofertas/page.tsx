@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { SearchX, SlidersHorizontal } from "lucide-react";
@@ -89,6 +90,8 @@ async function Listado({ searchParams }: Pick<PageProps<"/ofertas">, "searchPara
 
   const total = count ?? 0;
   const paginas = Math.ceil(total / POR_PAGINA);
+  // Un enlace guardado puede apuntar a una página que ya no existe (vencieron ofertas): va a la última.
+  if (pagina > 1 && pagina > paginas) redirect(enlace(filtros, Math.max(paginas, 1)));
   const activos = Object.values(filtros).filter(Boolean).length;
   const lista = ofertas ?? [];
 

@@ -84,11 +84,14 @@ export function GestorCv({ estudianteId, filaExiste, estadoInicial }: Props) {
     const subida = await supabase.storage.from("cvs").upload(ruta, archivo, { upsert: true, contentType: "application/pdf" });
     const fila = { cv_path: ruta, consentimiento_cv_en: new Date().toISOString() };
     // No es upsert: el upsert pide permiso de UPDATE sobre `id`, y los permisos por columna (EM-2) no lo dan.
-    const guardado = subida.error
+    const actualizar = () => supabase.from("estudiantes").update(fila).eq("id", estudianteId);
+    let guardado = subida.error
       ? subida
       : existe
-        ? await supabase.from("estudiantes").update(fila).eq("id", estudianteId)
+        ? await actualizar()
         : await supabase.from("estudiantes").insert({ id: estudianteId, ...fila });
+    // Next conserva esta página oculta (Activity): si la fila se creó después al guardar el perfil, `existe` quedó viejo.
+    if (guardado.error && "code" in guardado.error && guardado.error.code === "23505") guardado = await actualizar();
     if (guardado.error) {
       setError("No pudimos subir tu CV. Revisa tu conexión e inténtalo de nuevo.");
       setOcupado(false);

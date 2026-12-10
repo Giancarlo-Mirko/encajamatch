@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Sin conexión", robots: { index: fal
 /*
  * Sin red, el CSS y el JavaScript de la app pueden no cargar: esta página se sirve sola desde la caché.
  * Por eso los estilos van en línea (colores de docs/diseno.md), el isotipo es un SVG en línea y
- * "Reintentar" es un formulario nativo que vuelve a pedir la URL.
+ * "Reintentar" es un enlace nativo que vuelve a pedir la URL actual.
  */
 const ESTILOS: Record<string, CSSProperties> = {
   pagina: {
@@ -36,6 +36,9 @@ const ESTILOS: Record<string, CSSProperties> = {
     font: "inherit",
     fontWeight: 500,
     cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    textDecoration: "none",
   },
 };
 
@@ -50,11 +53,10 @@ export default function Pagina() {
       </svg>
       <h1 style={ESTILOS.titulo}>Sin conexión</h1>
       <p style={ESTILOS.texto}>Revisa tu internet e inténtalo de nuevo.</p>
-      <form>
-        <button type="submit" style={ESTILOS.boton}>
-          Reintentar
-        </button>
-      </form>
+      {/* href="" vuelve a pedir la URL actual, con su query (un <form> GET sin campos la borraba). */}
+      <a href="" style={ESTILOS.boton}>
+        Reintentar
+      </a>
     </main>
   );
 }

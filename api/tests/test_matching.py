@@ -457,3 +457,63 @@ def test_fallo_del_llm_deja_explicacion_nula_y_no_rompe_endpoint(
     assert respuesta.status_code == 200
     assert respuesta.get_json()["resultados"][0]["explicacion"] is None
     assert "No se pudo generar o recuperar la explicación" in caplog.text
+
+
+# EM-38 · Correcciones de la revisión de punta a punta.
+
+
+def test_id_de_oferta_que_no_es_uuid_responde_404_sin_consultar(cliente, monkeypatch):
+    supabase = instalar_supabase(monkeypatch, base_endpoint(), {"similitud_estudiantes": []})
+
+    for ruta in ("/api/match/ofertas/abc", "/api/embeddings/ofertas/abc"):
+        metodo = cliente.get if "match" in ruta else cliente.post
+        respuesta = metodo(ruta, headers={"Authorization": "Bearer token-organizacion"})
+        assert respuesta.status_code == 404
+        assert respuesta.get_json() == {"error": "No encontramos lo que buscas."}
+    assert supabase.rpc_llamadas == []
+
+
+def test_estudiante_sin_carrera_recibe_409_aunque_tenga_vector(cliente, monkeypatch):
+    datos = base_endpoint()
+    datos["estudiantes"][0]["carrera"] = None  # la fila existe solo porque subió el CV
+    supabase = instalar_supabase(monkeypatch, datos, {"similitud_ofertas": []})
+
+    respuesta = cliente.get("/api/match/estudiante", headers={"Authorization": "Bearer token-estudiante"})
+
+    assert respuesta.status_code == 409
+    assert respuesta.get_json() == {"error": "Completa tu perfil para ver recomendaciones."}
+    assert supabase.rpc_llamadas == []
+
+
+def test_la_explicacion_recibe_la_modalidad_legible():
+    import app
+
+    datos = app._datos_explicacion(estudiante(), oferta(modalidad="hibrido"))
+    assert datos["modalidad"] == "híbrida"
+    assert "híbrida" in ia.explicar(datos)
+
+
+def test_hoy_en_lima_usa_la_hora_de_peru_y_no_la_del_servidor(monkeypatch):
+    import app
+    from datetime import datetime as real, timezone
+
+    class Reloj(real):
+        @classmethod
+        def now(cls, tz=None):
+            # 11 dic a las 02:00 UTC = 10 dic a las 21:00 en Lima.
+            return real(2026, 12, 11, 2, 0, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(app, "datetime", Reloj)
+    assert app.hoy_en_lima() == "2026-12-10"
+
+
+def test_candidatos_de_una_oferta_vencida_responde_409_con_su_motivo(cliente, monkeypatch):
+    datos = base_endpoint()
+    datos["ofertas"][0]["fecha_limite"] = "2020-01-31"
+    supabase = instalar_supabase(monkeypatch, datos, {"similitud_estudiantes": []})
+
+    respuesta = cliente.get(f"/api/match/ofertas/{ID_OFERTA}", headers={"Authorization": "Bearer token-organizacion"})
+
+    assert respuesta.status_code == 409
+    assert "ya cerró sus postulaciones" in respuesta.get_json()["error"]
+    assert supabase.rpc_llamadas == []

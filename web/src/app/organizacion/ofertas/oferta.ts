@@ -130,6 +130,7 @@ export function validar(d: DatosOferta, publicar: boolean, hoy: string): Errores
     const monto = Number(d.subvencion);
     if (d.subvencion.trim() === "" ? publicar && d.tipo !== "" : !(monto >= 0))
       e.subvencion = "Indica la subvención mensual en soles (0 o más).";
+    else if (monto > 999999.99) e.subvencion = "La subvención no puede pasar de S/ 999 999,99."; // numeric(8,2) en la BD
   }
   return e;
 }

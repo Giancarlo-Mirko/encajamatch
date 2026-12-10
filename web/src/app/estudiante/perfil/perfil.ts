@@ -91,7 +91,8 @@ export type Parte = { clave: string; texto: string; campo?: keyof DatosPerfil };
  */
 export function completitud(d: DatosPerfil, guardado: boolean, tieneCv: boolean) {
   const partes: [boolean, Parte][] = [
-    [guardado, { clave: "obligatorios", texto: "los datos obligatorios", campo: "carrera" }],
+    // La fila puede existir solo con el CV (si lo subió antes de llenar el perfil): no basta con que exista.
+    [guardado && Object.keys(validar(d)).length === 0, { clave: "obligatorios", texto: "los datos obligatorios", campo: "carrera" }],
     [d.habilidades.length > 0, { clave: "habilidades", texto: "tus habilidades", campo: "habilidades" }],
     [d.ubigeo !== null, { clave: "ubigeo", texto: "tu ubicación", campo: "ubigeo" }],
     [d.horas_disponibles.trim() !== "", { clave: "horas", texto: "tus horas por semana", campo: "horas_disponibles" }],
