@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { INICIO_DE_ROL } from "@/lib/auth";
 import { crearClienteServidor } from "@/lib/supabase/server";
@@ -56,6 +57,8 @@ export async function iniciarSesion(_: EstadoFormulario, datos: FormData): Promi
   const { data: perfil } = await supabase.from("perfiles").select("rol").eq("id", data.user.id).single();
   if (!perfil) return { error: CREDENCIALES_INCORRECTAS, valores: { email } };
 
+  // La sesión cambió: los layouts ya montados (como el de las páginas públicas, EM-36) deben volver a leerla.
+  revalidatePath("/", "layout");
   redirect(destinoInterno(datos.get("volver")) ?? INICIO_DE_ROL[perfil.rol]);
 }
 
@@ -95,6 +98,8 @@ export async function crearCuenta(_: EstadoFormulario, datos: FormData): Promise
   // Solo pasa si se activa "Confirm email" en Supabase (en este proyecto está desactivado).
   if (!data.session) return { aviso: "Revisa tu correo para confirmar tu cuenta y luego inicia sesión." };
 
+  // La sesión cambió: los layouts ya montados (como el de las páginas públicas, EM-36) deben volver a leerla.
+  revalidatePath("/", "layout");
   redirect(INICIO_DE_ROL[rol]);
 }
 
@@ -102,5 +107,7 @@ export async function cerrarSesion() {
   const supabase = await crearClienteServidor();
   // "local" cierra solo esta sesión, no las del mismo usuario en otros dispositivos.
   await supabase.auth.signOut({ scope: "local" });
+  // La sesión cambió: los layouts ya montados (como el de las páginas públicas, EM-36) deben volver a leerla.
+  revalidatePath("/", "layout");
   redirect("/");
 }
