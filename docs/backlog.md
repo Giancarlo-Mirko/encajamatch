@@ -26,7 +26,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
 | **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
-| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix (v1.0.x) | EM-36 |
+| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix, cada una con su tag | EM-36, EM-37 |
 
 ### Día a día
 
@@ -64,7 +64,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | E2 · Ofertas | EM-13 a EM-15 y EM-35 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
-| E5 · Plataforma | EM-24, EM-25 y EM-36 |
+| E5 · Plataforma | EM-24, EM-25, EM-36 y EM-37 |
 
 ---
 
@@ -857,3 +857,28 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Con la sesión abierta, ninguna página pública muestra «Ingresar».
 - Sin sesión, las páginas públicas se ven como antes, con «Ingresar».
 - A 360 px no hay scroll horizontal y la barra inferior no tapa el contenido.
+
+### EM-37 · Landing nueva con cabecera según la sesión
+**Área:** web · **Prioridad:** Debería · **Sprint:** 3 · **Depende de:** EM-36 · **Toca:** `web/src/app/(inicio)/page.tsx` (la landing sale de `(publico)`), `web/src/components/cabecera-publica.tsx`, `web/src/app/(publico)/layout.tsx`, `web/src/lib/auth.ts`
+
+**Objetivo:** Al terminar, la landing explica qué es EncajaMatch y para quién es, y quien tiene la sesión abierta la ve con una cabecera arriba («Mi panel» y «Cerrar sesión»), no dentro del menú de la app.
+
+**Historia:** Como visitante, quiero entender en una pantalla qué ofrece EncajaMatch y ver ofertas reales, para decidir si creo una cuenta. Como usuario con sesión, quiero volver a mi panel desde la landing sin que se vea como una página de la app a medias.
+
+**Incluye:** la landing (`/`) con su propia cabecera y pie, la cabecera pública compartida con `(publico)/layout.tsx` sin sesión, y `PANEL_DE_ROL` (adonde lleva «Mi panel»).
+**No incluye:** cambios en `/ofertas`, `/ofertas/[id]` ni `/privacidad` con sesión (siguen con el menú de la app, EM-36) ni textos legales nuevos.
+
+**Cómo hacerlo:**
+1. Mover `(publico)/page.tsx` a `(inicio)/page.tsx`: la landing deja de usar el layout de `(publico)`.
+2. `components/cabecera-publica.tsx`: logo y «Ofertas»; sin sesión, «Ingresar» y «Crear cuenta» (en móvil, «Crear cuenta» va en la portada); con sesión, «Mi panel» (`PANEL_DE_ROL`: el primer ítem del menú de cada rol) y «Cerrar sesión» (solo ícono en móvil). `(publico)/layout.tsx` la usa sin sesión.
+3. La landing: portada con un ejemplo de recomendación (las piezas de `TarjetaOferta`: anillo y `DesgloseMatch`), las 3 ofertas vigentes más recientes de la BD, «Cómo funciona», «Para estudiantes» y «Para organizaciones», privacidad, un cierre con «Explorar ofertas» y el pie. Con sesión, la portada ofrece «Ir a mi panel» en vez de «Crear cuenta gratis».
+4. `usuarioActual()` con `cache()` (la cabecera y la portada la piden en la misma petición) y `await connection()` antes de leer la sesión: Supabase mira la hora para ver si el token venció, y sin esto `npm run dev` avisaba de `Date.now()` en `/` y en las secciones privadas.
+5. `e2e/em37-landing.spec.ts`. En `em36`, `/` sale de la prueba «con sesión», porque ya no usa el menú de la app.
+
+**Criterios:**
+- Sin sesión, la cabecera muestra «Ofertas», «Ingresar» y «Crear cuenta», y la landing lleva a las ofertas y al registro.
+- Las ofertas recientes son ofertas vigentes de la BD y enlazan a su detalle.
+- Con sesión, la landing muestra arriba «Mi panel» y «Cerrar sesión», sin el menú de la app ni «Ingresar».
+- Desde una sección privada, el logo lleva a la landing y «Mi panel» devuelve al panel.
+- «Cerrar sesión» en la landing la deja sin sesión, con «Ingresar».
+- A 360 px la landing no tiene scroll horizontal, con o sin sesión.

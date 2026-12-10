@@ -2,8 +2,11 @@ import { LogOut } from "lucide-react";
 import { cerrarSesion } from "@/app/(auth)/acciones";
 import { cn } from "@/lib/utils";
 
-/** Cierra la sesión y vuelve a "/". Sirve en Server y Client Components. */
-export function BotonCerrarSesion({ className }: { className?: string }) {
+/**
+ * Cierra la sesión y vuelve a "/". Sirve en Server y Client Components.
+ * compacto: en móvil solo se ve el ícono (el texto queda para el lector de pantalla).
+ */
+export function BotonCerrarSesion({ className, compacto }: { className?: string; compacto?: boolean }) {
   return (
     <form action={cerrarSesion}>
       <button
@@ -14,7 +17,7 @@ export function BotonCerrarSesion({ className }: { className?: string }) {
         )}
       >
         <LogOut className="size-5" aria-hidden />
-        Cerrar sesión
+        <span className={compacto ? "sr-only sm:not-sr-only" : undefined}>Cerrar sesión</span>
       </button>
     </form>
   );

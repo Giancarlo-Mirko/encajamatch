@@ -56,20 +56,7 @@ export function TarjetaOferta({ oferta, match, acciones }: Props) {
 
       {match && (
         <>
-          <dl className="space-y-1.5 text-[13px]">
-            {(Object.keys(NOMBRES_DESGLOSE) as (keyof PuntajeMatch["desglose"])[]).map((clave) => {
-              const pct = Math.round(match.desglose[clave] * 100);
-              return (
-                <div key={clave} className="grid grid-cols-[6rem_1fr_2.75rem] items-center gap-2">
-                  <dt>{NOMBRES_DESGLOSE[clave]}</dt>
-                  <dd className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                    <div className="h-full rounded-full bg-match" style={{ width: `${pct}%` }} />
-                  </dd>
-                  <dd className="text-right tabular-nums text-muted-foreground">{pct}%</dd>
-                </div>
-              );
-            })}
-          </dl>
+          <DesgloseMatch desglose={match.desglose} />
           {match.explicacion && <p className="text-sm">{match.explicacion}</p>}
           {match.faltantes.length > 0 && (
             <p className="text-sm text-muted-foreground">Te falta: {match.faltantes.join(", ")}</p>
@@ -84,6 +71,26 @@ export function TarjetaOferta({ oferta, match, acciones }: Props) {
         </Link>
       </div>
     </article>
+  );
+}
+
+/** Las 4 barras del desglose del puntaje. */
+export function DesgloseMatch({ desglose }: { desglose: PuntajeMatch["desglose"] }) {
+  return (
+    <dl className="space-y-1.5 text-[13px]">
+      {(Object.keys(NOMBRES_DESGLOSE) as (keyof PuntajeMatch["desglose"])[]).map((clave) => {
+        const pct = Math.round(desglose[clave] * 100);
+        return (
+          <div key={clave} className="grid grid-cols-[6rem_1fr_2.75rem] items-center gap-2">
+            <dt>{NOMBRES_DESGLOSE[clave]}</dt>
+            <dd className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+              <div className="h-full rounded-full bg-match" style={{ width: `${pct}%` }} />
+            </dd>
+            <dd className="text-right tabular-nums text-muted-foreground">{pct}%</dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
