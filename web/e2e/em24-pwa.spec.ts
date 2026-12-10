@@ -46,7 +46,8 @@ test("Sin conexión, al navegar se muestra /offline en lugar del error del naveg
 
   // Vuelve la red: "Reintentar" carga la página que se pidió.
   await page.context().setOffline(false);
-  await page.getByRole("button", { name: "Reintentar" }).click();
+  // Es un enlace a la misma URL (EM-38): así conserva los parámetros, sin depender de JavaScript.
+  await page.getByRole("link", { name: "Reintentar" }).click();
   await expect(page.getByRole("heading", { name: "Ofertas", level: 1 })).toBeVisible();
 });
 

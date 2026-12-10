@@ -2,7 +2,8 @@
 
 Vercel detecta la variable `app`. En local: flask --app app run --port 5328
 """
-from datetime import date
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
 
 from flask import Blueprint, Flask, abort, g, request
 import click
@@ -34,6 +35,20 @@ def health():
 
 app = Flask(__name__)
 app.json.ensure_ascii = False  # "Método" en vez de "Método"
+
+
+def hoy_en_lima() -> str:
+    """La fecha de hoy en Perú ("2026-12-10"), comparable con fecha_limite. El servidor corre en UTC."""
+    # Perú no cambia de hora desde 1994: UTC-5 fijo, sin depender de la base de zonas (tzdata) del sistema.
+    return datetime.now(timezone(timedelta(hours=-5))).date().isoformat()
+
+
+def exigir_uuid(valor: str) -> None:
+    """Un id que no es UUID no existe: 404, como dice el contrato (sin esto, Postgres da 22P02 y sale un 500)."""
+    try:
+        UUID(valor)
+    except ValueError:
+        abort(404)
 
 
 class ErrorGenerandoEmbedding(Exception):
@@ -139,9 +154,13 @@ def endpoint_procesar_cv():
     try:
         texto = cv.extraer_texto(pdf_bytes)
     except cv.CvSinTexto as error:
-        supabase.table("estudiantes").update(
-            {"cv_texto": None, "embedding_estado": "error"}
-        ).eq("id", g.usuario["id"]).execute()
+        # Se descarta el texto del CV y el vector se rehace solo con el perfil: así un PDF escaneado
+        # no deja al estudiante sin recomendaciones (antes quedaba en "error" y veía «Completa tu perfil»).
+        supabase.table("estudiantes").update({"cv_texto": None}).eq("id", g.usuario["id"]).execute()
+        try:
+            regenerar_estudiante(g.usuario["id"])
+        except ErrorGenerandoEmbedding:
+            pass  # El estado ya quedó en "error"; el 422 explica lo que sí puede arreglar el estudiante.
         abort(422, description=str(error))
 
     supabase.table("estudiantes").update(
@@ -157,6 +176,7 @@ def endpoint_procesar_cv():
 @api.post("/embeddings/ofertas/<id_oferta>")
 @requiere_usuario("organizacion")
 def endpoint_embedding_oferta(id_oferta: str):
+    exigir_uuid(id_oferta)
     resultado = (
         config.supabase()
         .table("ofertas")
@@ -202,6 +222,10 @@ def _catalogo_habilidades(supabase) -> dict[str, str]:
     return {fila["slug"]: fila["nombre"] for fila in filas}
 
 
+# Cómo se lee la modalidad en la explicación (en la BD va el valor del enum, sin tilde).
+MODALIDADES = {"presencial": "presencial", "remoto": "remota", "hibrido": "híbrida"}
+
+
 def _datos_explicacion(estudiante: dict, oferta: dict) -> dict:
     """Prepara solo hechos del match; nunca incluye CV, perfil ni datos personales."""
     habilidades_estudiante = matching.valores(estudiante.get("habilidades"))
@@ -220,7 +244,7 @@ def _datos_explicacion(estudiante: dict, oferta: dict) -> dict:
             for bloque in matching.valores(estudiante.get("bloques"))
             if bloque in bloques_oferta
         ],
-        "modalidad": oferta.get("modalidad"),
+        "modalidad": MODALIDADES.get(oferta.get("modalidad"), oferta.get("modalidad")),
     }
 
 
@@ -284,7 +308,8 @@ def endpoint_match_estudiante():
         .execute()
     )
     estudiante = estudiante_resultado.data if estudiante_resultado else None
-    if not estudiante or estudiante.get("embedding_estado") != "listo":
+    # Sin carrera no hay perfil: la fila puede existir solo con el CV (si lo subió antes de llenar el perfil).
+    if not estudiante or not estudiante.get("carrera") or estudiante.get("embedding_estado") != "listo":
         abort(409, description="Completa tu perfil para ver recomendaciones.")
 
     similitudes = (
@@ -363,6 +388,7 @@ def endpoint_match_estudiante():
 @api.get("/match/ofertas/<id_oferta>")
 @requiere_usuario("organizacion")
 def endpoint_match_oferta(id_oferta: str):
+    exigir_uuid(id_oferta)
     limite = _limite_resultados()
     supabase = config.supabase()
     oferta_resultado = (
@@ -382,11 +408,9 @@ def endpoint_match_oferta(id_oferta: str):
     if oferta["organizacion_id"] != g.usuario["id"]:
         abort(403)
     fecha_limite = oferta.get("fecha_limite")
-    if (
-        oferta.get("estado") != "publicada"
-        or oferta.get("embedding_estado") != "listo"
-        or (fecha_limite and fecha_limite < date.today().isoformat())
-    ):
+    if fecha_limite and fecha_limite < hoy_en_lima():
+        abort(409, description="Esta oferta ya cerró sus postulaciones: no buscamos candidatos para ofertas vencidas.")
+    if oferta.get("estado") != "publicada" or oferta.get("embedding_estado") != "listo":
         abort(409, description="La oferta todavía no está lista para buscar candidatos.")
 
     similitudes = (

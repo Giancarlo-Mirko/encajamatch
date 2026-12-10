@@ -26,7 +26,7 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
 | **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
-| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix, cada una con su tag | EM-36, EM-37 |
+| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix, cada una con su tag | EM-36 a EM-38 |
 
 ### Día a día
 
@@ -64,7 +64,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 | E2 · Ofertas | EM-13 a EM-15 y EM-35 |
 | E3 · Matching | EM-16 a EM-21 y EM-32 |
 | E4 · Postulaciones | EM-22, EM-23 |
-| E5 · Plataforma | EM-24, EM-25, EM-36 y EM-37 |
+| E5 · Plataforma | EM-24, EM-25 y EM-36 a EM-38 |
 
 ---
 
@@ -571,7 +571,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 **Cómo hacerlo:**
 1. `cv.py`: `extraer_texto(pdf_bytes)` con `pypdf.PdfReader(io.BytesIO(pdf_bytes))`. Une el texto de las páginas, normaliza los espacios y lo trunca a 20 000 caracteres. Si quedan menos de 100 caracteres, lanza `CvSinTexto`.
 2. `POST /api/cv/procesar` con `@requiere_usuario("estudiante")`: lee el `cv_path` del estudiante, descarga el PDF con `supabase.storage.from_("cvs").download(cv_path)`, extrae el texto y guarda `cv_texto`.
-3. Si ocurre `CvSinTexto`, pon `embedding_estado = 'error'` y responde 422 con el mensaje del contrato.
+3. Si ocurre `CvSinTexto`, borra `cv_texto`, rehaz el vector solo con el perfil y responde 422 con el mensaje del contrato (EM-38: antes quedaba en `'error'` y el estudiante perdía sus recomendaciones).
 4. Termina llamando a `regenerar_estudiante(id)` (EM-17), que deja `embedding_estado = 'listo'`.
 5. Fixtures: `api/tests/fixtures/cv_texto.pdf` (genéralo con texto ficticio) y `cv_imagen.pdf` (solo una imagen).
 6. Tests: `extraer_texto` con los dos PDF, el endpoint con Supabase simulado y el 403 cuando llama una organización.
@@ -680,7 +680,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
    - La explicación, si existe.
    - Chips de "Te falta…".
    - Los botones "Ver detalle" y "Postular".
-4. Si la API falla, muestra un mensaje con "Reintentar".
+4. Si la API falla, muestra un mensaje con "Reintentar". Con un 409 (oferta vencida o sin vector) muestra el motivo y "Ver mis ofertas", porque reintentar no cambia nada (EM-38).
 5. `e2e/em20-recomendaciones.spec.ts` con `simularApi`: la lista ordenada, una explicación `null` y el perfil incompleto.
 
 **Criterios:**
@@ -754,7 +754,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
    - Si ya postuló: "Ya postulaste", deshabilitado.
    - Si no: un diálogo de confirmación y un `insert` en `postulaciones` con estado `enviada`.
 2. El `unique` de la base de datos es la última barrera: si el `insert` falla por duplicado, muestra "Ya postulaste".
-3. Revisa que la política de EM-2 también exija `fecha_limite >= current_date`. Si no lo hace, corrígelo en una migración de este ticket.
+3. Revisa que la política de EM-2 también exija que la fecha límite no haya pasado. Si no lo hace, corrígelo en una migración de este ticket. (EM-38 la compara con la fecha de Lima, `hoy_en_lima()`, en vez de `current_date`, que va en UTC.)
 4. `/estudiante/postulaciones`: el título de la oferta, la organización, la fecha y el chip de estado con los colores de [diseno.md §2](diseno.md).
 5. `e2e/em22-postular.spec.ts`.
 
@@ -805,7 +805,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
    - En `fetch`, si `request.mode === "navigate"`, intenta la red; si falla, responde con `/offline`.
    - **Cualquier otra petición pasa directo**, así que no se cachea nada de `/api` ni de Supabase.
 4. Un componente cliente en el layout raíz registra `/sw.js`. Como solo maneja la navegación sin conexión, puede quedar registrado también en desarrollo.
-5. `/offline`: el isotipo, "Sin conexión", "Revisa tu internet e inténtalo de nuevo" y un botón "Reintentar".
+5. `/offline`: el isotipo, "Sin conexión", "Revisa tu internet e inténtalo de nuevo" y un botón "Reintentar" (desde EM-38, un enlace con forma de botón a la misma URL, para conservar sus parámetros).
 6. Pruébalo en el preview: en *DevTools → Application → Manifest* no debe haber errores, y debe aparecer el botón de instalar. En Playwright: `context.setOffline(true)`, navega y comprueba que se ve "Sin conexión".
 
 **Criterios:**
@@ -882,3 +882,46 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Desde una sección privada, el logo lleva a la landing y «Mi panel» devuelve al panel.
 - «Cerrar sesión» en la landing la deja sin sesión, con «Ingresar».
 - A 360 px la landing no tiene scroll horizontal, con o sin sesión.
+
+### EM-38 · Correcciones de la revisión de punta a punta
+**Área:** web + api + bd · **Prioridad:** Debe · **Sprint:** 3 · **Depende de:** EM-37 · **Toca:** `api/app.py`, una migración nueva, `web/src/app/(auth)/layout.tsx`, `web/src/lib/supabase/proxy.ts`, `web/src/app/(publico)/ofertas/**`, `web/src/app/estudiante/{perfil,cv}/**`, `web/src/app/organizacion/ofertas/**`, `web/src/app/offline/page.tsx`
+
+**Objetivo:** Al terminar, quedan corregidos los errores que encontró la revisión de punta a punta de v1.1.0: un recorrido con Playwright por cada rol a 360 y 1280 px y una revisión del código de la web, la API y la BD.
+
+**Historia:** Como usuario de EncajaMatch, quiero que la app no me muestre mensajes engañosos ni me bloquee en casos poco comunes, para confiar en lo que veo.
+
+**Incluye:** los errores de la lista de abajo, cada uno con su test.
+**No incluye:** funciones nuevas ni cambios de diseño. Tampoco el aviso de `Date.now()` que `npm run dev` muestra en las páginas privadas (pendiente de EM-4): no se ve en el build ni en producción.
+
+**Cómo hacerlo:**
+1. **Fecha de Lima en la BD y en Flask.** La BD y Vercel corren en UTC. Con `current_date`, el último día de una oferta dejaba de aceptar postulaciones y de salir en las recomendaciones a las 19:00 de Lima, aunque la web la mostraba vigente. Migración `em38_fecha_lima_y_transiciones`: `hoy_en_lima()` en la política «postulaciones: postular» y en `similitud_ofertas`. En Flask, `hoy_en_lima()` (UTC−5 fijo: Perú no cambia de hora). En el formulario de ofertas, la fecha mínima también es la de Lima.
+2. **Transiciones de una postulación en la BD.** Un trigger solo deja enviada → en_revision → aceptada | rechazada, lo mismo que ofrece la web (EM-23). Antes, la RLS dejaba a la organización poner cualquier estado.
+3. **Perfil y CV con la página oculta (Activity).** Si el estudiante sube el CV desde el perfil y vuelve, el perfil creía que la fila no existía, y el insert chocaba (23505) en cada intento. Ahora, con 23505 se actualiza. Lo mismo en el CV.
+4. **Completitud con solo el CV.** La barra daba por completos los datos obligatorios si existía la fila. Ahora los valida, y Flask responde 409 («Completa tu perfil») si falta la carrera.
+5. **CV escaneado.** Ya no deja el vector en `error` (el estudiante veía «Completa tu perfil» con el perfil completo). Se descarta el texto del CV y el vector se rehace con el perfil.
+6. **Flask:** un id que no es UUID responde 404, no 500. Una oferta vencida responde 409 con su propio motivo. La modalidad llega legible a la explicación («híbrida», no «hibrido»).
+7. **Web:**
+   - `/login` y `/registro` con sesión llevan al panel.
+   - La redirección a `/login?volver=` conserva los parámetros.
+   - «1 mes» en vez de «1 meses».
+   - Sin sesión, una oferta vencida muestra «Postulaciones cerradas».
+   - Una página del listado que ya no existe lleva a la primera.
+   - La subvención tiene tope (`numeric(8,2)`) y su error se explica.
+   - Candidatos con 409 no ofrece «Reintentar».
+   - El mensaje al postular con 42501 menciona las dos causas (oferta cerrada o sin CV).
+   - «Reintentar» sin conexión conserva la URL.
+8. `e2e/em38-correcciones.spec.ts` y tests de pytest.
+
+**Criterios:**
+- Con la sesión abierta, /login y /registro llevan al panel.
+- Sin sesión, una ruta privada con parámetros vuelve a ella completa después de ingresar.
+- La duración de una oferta de un mes dice «1 mes».
+- Sin sesión, una oferta vencida muestra «Postulaciones cerradas» en vez de «Postular».
+- Un estudiante nuevo que sube el CV desde el perfil puede volver y guardar su perfil.
+- Con solo el CV subido, la barra del perfil sigue pidiendo los datos obligatorios.
+- Una página del listado que ya no existe lleva a la primera.
+- Una subvención mayor que la que admite la BD se explica en el campo.
+- Si los candidatos responden 409, se explica el motivo sin un «Reintentar» que no sirve.
+- La base de datos no deja saltarse un paso en el estado de una postulación.
+- «Reintentar» en la página sin conexión vuelve a pedir la misma URL, con sus parámetros.
+- Flask: un id que no es UUID da 404; un estudiante sin carrera recibe 409; un CV escaneado no lo deja sin vector; «hoy» es la fecha de Lima; la explicación recibe la modalidad legible; una oferta vencida da 409 con su motivo.

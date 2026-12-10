@@ -104,9 +104,11 @@ export function FormularioPerfil({ estudianteId, carreras, habilidades, perfil, 
     setPendiente(true);
     // No es upsert: el upsert pide permiso de UPDATE sobre `id`, y los permisos por columna (EM-2) no lo dan.
     const tabla = crearClienteNavegador().from("estudiantes");
-    const { error } = existe
+    let { error } = existe
       ? await tabla.update(aFila(d)).eq("id", estudianteId)
       : await tabla.insert({ id: estudianteId, ...aFila(d) });
+    // Next conserva esta página oculta (Activity): si la fila se creó después al subir el CV, `existe` quedó viejo.
+    if (error?.code === "23505") ({ error } = await tabla.update(aFila(d)).eq("id", estudianteId));
     if (!error) {
       setExiste(true);
       setGuardados(d);
