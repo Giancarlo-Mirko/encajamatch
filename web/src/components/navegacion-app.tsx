@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { Briefcase, CirclePlus, FileText, House, Search, ShieldCheck, User, type LucideIcon } from "lucide-react";
 import { BotonCerrarSesion } from "@/components/boton-cerrar-sesion";
 import { Logo } from "@/components/logo";
 import type { Rol } from "@/lib/auth";
+import { recordarRol, useRolVisto } from "@/lib/rol-visto";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; texto: string; icono: LucideIcon };
@@ -44,11 +45,18 @@ function itemActivo(items: Item[], ruta: string) {
  * y el resaltado llega dentro del <Suspense> (requisito de Cache Components).
  */
 export function NavegacionApp({ rol }: { rol: Rol }) {
+  useEffect(() => recordarRol(rol), [rol]);
   return (
     <Suspense fallback={<Barras items={ITEMS[rol]} />}>
       <BarrasConRutaActiva rol={rol} />
     </Suspense>
   );
+}
+
+/** Fallback de las páginas públicas mientras se lee la sesión: el menú del último rol visto, o sinSesion (EM-39). */
+export function SegunRolVisto({ menus, sinSesion }: { menus: Record<Rol, ReactNode>; sinSesion: ReactNode }) {
+  const rol = useRolVisto();
+  return rol ? menus[rol] : sinSesion;
 }
 
 function BarrasConRutaActiva({ rol }: { rol: Rol }) {

@@ -11,10 +11,11 @@ export const metadata: Metadata = { title: "Mi perfil" };
 export default async function Pagina() {
   const usuario = await exigirRol("estudiante");
   const supabase = await crearClienteServidor();
-  const [perfil, carreras, habilidades] = await Promise.all([
+  const [perfil, carreras, habilidades, cuenta] = await Promise.all([
     supabase.from("estudiantes").select(`${COLUMNAS}, cv_path`).eq("id", usuario.id).maybeSingle(),
     supabase.from("carreras").select("slug, nombre").order("nombre"),
     supabase.from("habilidades").select("slug, nombre").order("nombre"),
+    supabase.from("perfiles").select("nombre").eq("id", usuario.id).single(),
   ]);
 
   return (
@@ -37,7 +38,7 @@ export default async function Pagina() {
         perfil={perfil.data}
         tieneCv={Boolean(perfil.data?.cv_path)}
       />
-      <DatosDeCuenta nombre={usuario.nombre} />
+      <DatosDeCuenta nombre={cuenta.data?.nombre ?? ""} />
     </section>
   );
 }
