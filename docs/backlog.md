@@ -25,7 +25,8 @@ Referencias: [vision.md](vision.md) · [arquitectura.md](arquitectura.md) · [fl
 | Sprint | Fechas | Objetivo del sprint | Tickets |
 |--------|--------|---------------------|---------|
 | **Sprint 1** | lun 30 nov – **jue 3 dic** | Fundación desplegada. Registro, perfiles, CV y ofertas funcionando. La API genera embeddings | EM-1 a EM-13, EM-16, EM-17 |
-| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-36 |
+| **Sprint 2** | vie 4 dic – **jue 10 dic** | Matching con explicación, IA real, postulaciones, PWA y demo final | EM-14, EM-15, EM-18 a EM-25, EM-32 a EM-35 |
+| **Sprint 3** | jue 10 dic – jue 17 dic | Correcciones y mejoras vistas al probar v1.0.0 en producción. Entran a `main` como hotfix (v1.0.x) | EM-36 |
 
 ### Día a día
 
@@ -835,7 +836,7 @@ Una vez terminada la Fundación, **todo avanza en paralelo** salvo las dos caden
 - Una oferta despublicada desaparece del listado y de las recomendaciones.
 
 ### EM-36 · Sesión en las páginas públicas
-**Área:** web · **Prioridad:** Debe · **Sprint:** 2 (hotfix) · **Depende de:** EM-4 · **Toca:** `web/src/app/(publico)/layout.tsx`, `web/src/app/(auth)/acciones.ts`
+**Área:** web · **Prioridad:** Debe · **Sprint:** 3 · **Depende de:** EM-4 · **Toca:** `web/src/app/(publico)/layout.tsx`, `web/src/app/(auth)/acciones.ts`
 
 **Objetivo:** Al terminar, quien tiene la sesión abierta no pierde su menú al entrar a una página pública, y nunca ve «Ingresar».
 
