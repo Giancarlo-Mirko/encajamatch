@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EncajaMatch · Defensa del proyecto final · Grupo 11</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='26' height='26' rx='7' fill='%234338CA'/%3E%3Crect x='18' y='18' width='26' height='26' rx='7' fill='%23059669'/%3E%3Crect x='18' y='18' width='12' height='12' rx='2.5' fill='%231E1B4B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#4338CA; --primary-d:#3730A3; --indigo-l:#6366F1; --ink:#0F172A; --muted:#475569;
+  --bg:#F8FAFC; --card:#FFFFFF; --border:#E2E8F0; --match:#059669; --match-l:#34D399;
+  --night:#1E1B4B; --sec:#EEF2FF; --warn:#B45309; --ok:#15803D; --err:#B91C1C;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#0B0A1F;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+
+/* ---------- Escenario 16:9 que se escala a la pantalla ---------- */
+.stage{position:fixed;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center;background:var(--bg);overflow:hidden;border-radius:6px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.slide{position:absolute;inset:0;padding:70px 100px 96px;opacity:0;visibility:hidden;transform:scale(.985);transition:opacity .5s ease,visibility .5s,transform .5s ease;display:flex;flex-direction:column}
+.slide.is-active{opacity:1;visibility:visible;transform:none}
+.slide::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(520px 380px at 104% -6%,rgba(67,56,202,.10),transparent 70%),radial-gradient(460px 360px at -6% 108%,rgba(5,150,105,.09),transparent 70%)}
+.slide.dark{background:radial-gradient(1100px 700px at 85% 10%,#312E81 0%,var(--night) 55%,#12103A 100%);color:#fff}
+.slide.dark::before{background:radial-gradient(600px 420px at 8% 100%,rgba(52,211,153,.16),transparent 70%)}
+
+/* ---------- Tipografía ---------- */
+.eyebrow{font-size:19px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--primary);display:flex;align-items:center;gap:12px}
+.eyebrow::before{content:"";width:28px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--primary),var(--match))}
+.dark .eyebrow{color:#A5B4FC}
+h1{font-size:108px;line-height:1;font-weight:900;letter-spacing:-.035em}
+h2{font-size:54px;line-height:1.08;font-weight:800;letter-spacing:-.025em;margin:14px 0 10px;max-width:1300px}
+h3{font-size:26px;font-weight:750;letter-spacing:-.01em;margin-bottom:8px}
+.lead{font-size:26px;line-height:1.45;color:var(--muted);max-width:1180px}
+.dark .lead{color:#C7D2FE}
+p,li{font-size:22px;line-height:1.5}
+.muted{color:var(--muted)}
+.small{font-size:18px}
+.mono{font-family:var(--mono)}
+b,strong{font-weight:700}
+.hl{color:var(--primary)} .hl-g{color:var(--match)}
+.logo-word{font-weight:900;letter-spacing:-.03em}
+.logo-word span{color:var(--primary)}
+.dark .logo-word span{color:#818CF8}
+code{font-family:var(--mono);font-size:.86em;background:var(--sec);color:var(--primary-d);padding:2px 8px;border-radius:7px}
+.dark code{background:rgba(255,255,255,.12);color:#E0E7FF}
+
+/* ---------- Bloques ---------- */
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:26px;margin-top:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.row{display:flex;gap:24px;align-items:center}
+.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:28px 30px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 18px 40px -22px rgba(67,56,202,.28);position:relative}
+.card.tint{background:linear-gradient(180deg,#fff,#F5F7FF)}
+.card.accent{border-top:5px solid var(--primary)}
+.card.accent-g{border-top:5px solid var(--match)}
+.card p{font-size:20px;color:var(--muted)}
+.card ul{list-style:none;display:grid;gap:10px}
+.card li{font-size:20px;padding-left:26px;position:relative;color:#1E293B}
+.card li::before{content:"";position:absolute;left:4px;top:.62em;width:9px;height:9px;border-radius:3px;background:var(--primary)}
+.card.accent-g li::before{background:var(--match)}
+.num{flex:none;width:54px;height:54px;border-radius:16px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px;box-shadow:0 10px 22px -10px rgba(67,56,202,.7)}
+.num.g{background:var(--match);box-shadow:0 10px 22px -10px rgba(5,150,105,.7)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;background:var(--sec);color:var(--primary-d);font-weight:650;font-size:18px;white-space:nowrap}
+.chip.g{background:#ECFDF5;color:#047857}
+.chip.w{background:#FFFBEB;color:var(--warn)}
+.dark .chip{background:rgba(255,255,255,.1);color:#E0E7FF}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.callout{border-left:6px solid var(--match);background:#fff;border-radius:16px;padding:20px 26px;font-size:24px;box-shadow:0 14px 34px -24px rgba(15,23,42,.4)}
+.callout.i{border-left-color:var(--primary)}
+.tag{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- Animaciones de entrada ---------- */
+.r{opacity:0}
+.slide.is-active .r{animation:rise .75s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 95ms + 120ms)}
+.slide.is-active .rf{animation-name:fadein}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.f{opacity:0;transform:translateY(16px);transition:opacity .45s ease,transform .45s ease}
+.f.on{opacity:1;transform:none}
+
+/* ---------- Cadena de pasos con flechas animadas ---------- */
+.chain{display:flex;align-items:center;gap:0}
+.pill{padding:13px 18px;border-radius:14px;background:#fff;border:1px solid var(--border);font-weight:650;font-size:19px;white-space:nowrap;box-shadow:0 10px 24px -18px rgba(15,23,42,.45)}
+.pill.p{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pill.g{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
+.arrow{flex:none;width:30px;height:3px;margin:0 6px;border-radius:3px;background:linear-gradient(90deg,#C7D2FE,var(--primary));position:relative}
+.arrow::after{content:"";position:absolute;right:-3px;top:-6px;border:7px solid transparent;border-left:10px solid var(--primary);border-right:0}
+.arrow::before{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--match);box-shadow:0 0 0 4px rgba(5,150,105,.18);opacity:0}
+.slide.is-active .arrow::before{animation:travel 1.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 120ms + .6s)}
+@keyframes travel{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+.lane{display:grid;grid-template-columns:210px 1fr;align-items:center;gap:20px}
+.lane .who{display:flex;align-items:center;gap:14px;font-weight:800;font-size:23px}
+
+/* ---------- SVG de diagramas ---------- */
+svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.link{fill:none;stroke:var(--primary);stroke-width:3;stroke-dasharray:9 9;stroke-linecap:round}
+.link.g{stroke:var(--match)}
+.link.soft{stroke:#94A3B8}
+.slide.is-active .link{animation:march 1.1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-36}}
+.lbl{font-size:17px;font-weight:650;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+.draw{fill:none;stroke-dasharray:1;stroke-dashoffset:1}
+.slide.is-active .draw{animation:draw 1s cubic-bezier(.4,0,.2,1) forwards;animation-delay:var(--dd,.2s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pop{opacity:0;transform-box:fill-box;transform-origin:center}
+.slide.is-active .pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:var(--dd,.4s)}
+@keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+.fadeS{opacity:0}
+.slide.is-active .fadeS{animation:fadein .6s ease forwards;animation-delay:var(--dd,.4s)}
+
+/* ---------- Barras ---------- */
+.bar{display:grid;grid-template-columns:150px 1fr 90px;align-items:center;gap:16px;font-size:19px}
+.track{height:24px;background:var(--sec);border-radius:999px;overflow:hidden}
+.track i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--primary),var(--indigo-l))}
+.track i.g{background:linear-gradient(90deg,var(--match),var(--match-l))}
+.track i.w{background:linear-gradient(90deg,#F59E0B,#FBBF24)}
+.slide.is-active .track i{width:var(--w);transition:width 1.3s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * 110ms + 350ms)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- KPI ---------- */
+.kpi{padding:26px 26px 24px}
+.kpi .v{font-size:62px;font-weight:900;letter-spacing:-.03em;line-height:1;color:var(--primary);font-variant-numeric:tabular-nums}
+.kpi .v.g{color:var(--match)}
+.kpi .k{margin-top:10px;font-size:19px;color:var(--muted);font-weight:600}
+
+/* ---------- Tabla ---------- */
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:19px;background:#fff;border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -26px rgba(15,23,42,.35)}
+.t th{background:var(--sec);color:var(--primary-d);text-align:left;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:14px 18px}
+.t td{padding:13px 18px;border-top:1px solid var(--border);vertical-align:top;line-height:1.4}
+.t td:first-child{font-weight:750;white-space:nowrap}
+.ok{color:var(--ok);font-weight:800}
+
+/* ---------- Ventana de archivo ---------- */
+.win{background:#0F172A;border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(15,23,42,.7);color:#CBD5E1;font-family:var(--mono);font-size:19px}
+.win .bar-top{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#1E293B;color:#94A3B8;font-size:16px}
+.win .bar-top i{width:12px;height:12px;border-radius:50%;background:#F87171}
+.win .bar-top i:nth-child(2){background:#FBBF24}.win .bar-top i:nth-child(3){background:#34D399}
+.win .bar-top span{margin-left:10px}
+.win pre{padding:18px 22px;line-height:1.65;white-space:pre-wrap;font-family:inherit}
+.win .h{color:#A5B4FC;font-weight:700}.win .c{color:#64748B}.win .k{color:#6EE7B7}.win .s{color:#FCD34D}
+
+/* ---------- Línea de tiempo ---------- */
+.tl{position:relative;height:300px;margin:10px 20px 0}
+.tl .line{position:absolute;left:0;right:0;top:120px;height:6px;border-radius:6px;background:var(--border);overflow:hidden}
+.tl .line i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--match))}
+.slide.is-active .tl .line i{width:100%;transition:width 2.2s cubic-bezier(.4,0,.2,1) .3s}
+.tl .pt{position:absolute;top:0;width:180px;margin-left:-90px;text-align:center}
+.tl .pt .d{font-size:17px;font-weight:700;color:var(--muted);height:34px;display:flex;align-items:flex-end;justify-content:center}
+.tl .pt .v{font-family:var(--mono);font-weight:700;font-size:19px;color:var(--primary-d);height:58px;display:flex;align-items:center;justify-content:center}
+.tl .pt .dot{width:26px;height:26px;margin:0 auto;border-radius:50%;background:#fff;border:6px solid var(--primary);position:relative;top:-3px}
+.tl .pt.g .dot{border-color:var(--match)}
+.tl .pt .x{margin-top:14px;font-size:17px;line-height:1.35;color:#1E293B}
+.tl .sp{position:absolute;top:220px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:750;font-size:18px}
+
+/* ---------- Pie de cada diapositiva ---------- */
+.foot{position:absolute;left:100px;right:100px;bottom:34px;display:flex;justify-content:space-between;align-items:center;font-size:16px;color:#94A3B8;font-weight:600}
+.foot .brand-mini{display:flex;align-items:center;gap:10px}
+.foot svg{width:22px;height:22px}
+.foot b{color:#475569;font-weight:800}.foot b span{color:var(--primary)}
+.dark .foot{color:#818CF8}.dark .foot b{color:#E0E7FF}.dark .foot b span{color:#A5B4FC}
+
+/* ---------- Portada ---------- */
+.cover{justify-content:center}
+.iso{width:230px;height:230px;overflow:visible}
+.iso .a{fill:#6366F1}.iso .b{fill:var(--match-l)}.iso .c{fill:var(--night)}
+.slide.is-active .iso .a{animation:isoA 1.1s cubic-bezier(.2,.8,.2,1) both}
+.slide.is-active .iso .b{animation:isoB 1.1s cubic-bezier(.2,.8,.2,1) both}
+.iso .c{opacity:0}
+.slide.is-active .iso .c{animation:fadein .5s ease 1s forwards}
+@keyframes isoA{from{transform:translate(-26px,-26px);opacity:0}to{transform:none;opacity:1}}
+@keyframes isoB{from{transform:translate(26px,26px);opacity:0}to{transform:none;opacity:1}}
+.slide.is-active .float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+.team{display:flex;gap:14px;flex-wrap:wrap}
+.team .m{padding:10px 18px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:19px;font-weight:600}
+.team .m small{display:block;font-size:14px;color:#A5B4FC;font-weight:600;letter-spacing:.04em}
+.urlbig{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--primary);background:#fff;border:2px dashed #C7D2FE;border-radius:16px;padding:14px 26px;display:inline-block}
+.dark .urlbig{background:rgba(255,255,255,.06);color:#C7D2FE;border-color:rgba(165,180,252,.5)}
+
+/* ---------- Interfaz del presentador ---------- */
+.progress{position:fixed;left:0;top:0;height:4px;background:linear-gradient(90deg,var(--primary),var(--match));z-index:20;transition:width .4s ease}
+.nav{position:fixed;right:18px;bottom:16px;display:flex;gap:8px;z-index:20;opacity:.25;transition:opacity .2s}
+.nav:hover{opacity:1}
+.nav button{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer;backdrop-filter:blur(6px)}
+.nav button:hover{background:var(--primary)}
+.hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#E2E8F0;padding:12px 20px;border-radius:12px;font-size:15px;z-index:25;transition:opacity .6s;white-space:nowrap}
+.hint kbd{background:#334155;border-radius:6px;padding:2px 8px;margin:0 3px;font-family:inherit;font-weight:700}
+.hint.hide{opacity:0;pointer-events:none}
+.panel-notes{position:fixed;left:0;right:0;bottom:0;max-height:42vh;overflow:auto;background:rgba(15,23,42,.97);color:#E2E8F0;z-index:30;transform:translateY(105%);transition:transform .3s ease;border-top:3px solid var(--primary)}
+.panel-notes.show{transform:none}
+.panel-notes header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 26px;background:#0F172A;font-size:15px;color:#94A3B8;font-weight:600}
+.panel-notes header b{color:#fff;font-size:17px}
+.panel-notes .timer{font-family:var(--mono);color:#6EE7B7;font-size:18px}
+.panel-notes .txt{padding:14px 26px 22px;font-size:19px;line-height:1.6}
+.panel-notes .txt p,.panel-notes .txt li{font-size:19px}
+.panel-notes .txt ul{padding-left:22px}
+.panel-index{position:fixed;inset:0;background:rgba(11,10,31,.94);z-index:40;display:none;overflow:auto;padding:46px 60px}
+.panel-index.show{display:block}
+.panel-index h4{color:#fff;font-size:24px;margin-bottom:20px}
+.panel-index ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.panel-index button{width:100%;text-align:left;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#E0E7FF;padding:14px 16px;border-radius:12px;font-size:16px;cursor:pointer;font-family:inherit}
+.panel-index button span{color:#818CF8;font-weight:800;margin-right:10px;font-family:var(--mono)}
+.panel-index button.cur,.panel-index button:hover{background:var(--primary);border-color:var(--primary)}
+aside.notes{display:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .r,.fadeS,.pop,.iso .c{opacity:1!important}.draw{stroke-dashoffset:0!important}
+  .track i{width:var(--w)!important}.tl .line i{width:100%!important}
+}
+
+/* ---------- Imprimir / exportar a PDF: una diapositiva por página ---------- */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  html,body{overflow:visible;background:#fff;height:auto}
+  .stage{position:static;transform:none!important;border-radius:0;box-shadow:none;width:1600px;height:auto;overflow:visible}
+  .slide{position:relative;height:900px;opacity:1!important;visibility:visible!important;transform:none!important;break-after:page;page-break-after:always;overflow:hidden}
+  .r,.f,.fadeS,.pop,.iso .c,.iso .a,.iso .b{opacity:1!important;transform:none!important;animation:none!important}
+  .draw{stroke-dashoffset:0!important;animation:none!important}
+  .track i{width:var(--w)!important}.tl .line i{width:100%!important}
+  .progress,.nav,.hint,.panel-notes,.panel-index{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<main class="stage" id="stage">
+
+<!-- ======================= 1 · PORTADA ======================= -->
+<section class="slide dark cover no-foot" data-title="Portada">
+  <div class="row" style="gap:70px">
+    <div class="r" style="--i:0"><svg class="iso float" viewBox="0 0 48 48" aria-hidden="true">
+      <rect class="a" x="4" y="4" width="26" height="26" rx="7"/>
+      <rect class="b" x="18" y="18" width="26" height="26" rx="7"/>
+      <rect class="c" x="18" y="18" width="12" height="12" rx="2.5"/>
+    </svg></div>
+    <div>
+      <div class="eyebrow r" style="--i:1">Proyecto final · Desarrollo de Software con IA · Grupo 11</div>
+      <h1 class="logo-word r" style="--i:2;margin:22px 0 18px">Encaja<span>Match</span></h1>
+      <p class="r" style="--i:3;font-size:36px;font-weight:700;color:#fff">Prácticas y voluntariados que encajan contigo.</p>
+      <p class="lead r" style="--i:4;margin-top:10px">Una PWA con matching por IA que recomienda ofertas y candidatos, y <b style="color:#6EE7B7">explica por qué encajan</b>.</p>
+    </div>
+  </div>
+  <div class="row r" style="--i:6;margin-top:64px;justify-content:space-between;align-items:flex-end">
+    <div class="team">
+      <div class="m"><small>Líder técnico</small>Giancarlo Mirko</div>
+      <div class="m"><small>Desarrollo</small>Emir</div>
+      <div class="m"><small>Desarrollo</small>Lehidy</div>
+      <div class="m"><small>Desarrollo</small>Giancarlo Santos</div>
+    </div>
+    <div class="urlbig">encajamatch.vercel.app</div>
+  </div>
+  <aside class="notes">
+    <p>Saludo y presentación del equipo. Una frase: «EncajaMatch conecta a estudiantes con prácticas y voluntariados, y la IA explica por qué encajan».</p>
+    <p>Anunciar el orden: el producto y la demo, cómo funciona la IA, y cómo cumplimos los requisitos del proyecto.</p>
+  </aside>
+</section>
+
+<!-- ======================= 2 · PROBLEMA ======================= -->
+<section class="slide" data-title="El problema">
+  <div class="eyebrow r">El problema</div>
+  <h2 class="r">Hoy se postula a ciegas</h2>
+  <div class="body">
+    <div class="g3">
+      <div class="card accent r">
+        <div class="num">01</div>
+        <h3 style="margin-top:18px">Ofertas dispersas</h3>
+        <p>Grupos de WhatsApp, Facebook y murales. No hay un lugar único ni un formato común.</p>
+      </div>
+      <div class="card accent r">
+        <div class="num">02</div>
+        <h3 style="margin-top:18px">Información incompleta</h3>
+        <p>Las ofertas no dicen el horario, la modalidad ni qué se hará realmente.</p>
+      </div>
+      <div class="card accent r">
+        <div class="num">03</div>
+        <h3 style="margin-top:18px">Nadie encaja</h3>
+        <p>El estudiante postula sin saber si cumple, y la organización recibe perfiles que no necesita.</p>
+      </div>
+    </div>
+    <div class="callout r" style="font-size:28px;font-weight:650">¿Y si cada oferta estuviera completa y la plataforma te dijera <span class="hl">por qué encajas</span>?</div>
+  </div>
+  <aside class="notes">
+    <p>Contar el problema desde el estudiante: busca en grupos, encuentra ofertas sin horario ni modalidad, postula a ciegas.</p>
+    <p>Del lado de la organización: recibe postulantes que no encajan y pierde tiempo filtrando.</p>
+  </aside>
+</section>
+
+<!-- ======================= 3 · SOLUCIÓN ======================= -->
+<section class="slide" data-title="La solución">
+  <div class="eyebrow r">La solución</div>
+  <h2 class="r">Ofertas estructuradas + matching que se explica</h2>
+  <div class="body">
+    <div class="g3">
+      <div class="card accent r">
+        <div class="tag">Rol</div><h3>Estudiante</h3>
+        <ul>
+          <li>Perfil, CV en PDF y consentimiento</li>
+          <li>Ofertas recomendadas con puntaje y explicación</li>
+          <li>Postula y sigue el estado</li>
+        </ul>
+      </div>
+      <div class="card accent-g r">
+        <div class="tag">Rol</div><h3>Organización · empresa u ONG</h3>
+        <ul>
+          <li>El admin la verifica antes de publicar</li>
+          <li>Publica ofertas completas: horario, modalidad, actividades y perfil</li>
+          <li>Ve candidatos sugeridos y gestiona postulaciones</li>
+        </ul>
+      </div>
+      <div class="card accent r" style="border-top-color:#1E1B4B">
+        <div class="tag">Rol</div><h3>Admin</h3>
+        <ul>
+          <li>Verifica organizaciones</li>
+          <li>Despublica ofertas</li>
+          <li>Se asigna solo por SQL, nunca desde el registro</li>
+        </ul>
+      </div>
+    </div>
+    <div class="chips r">
+      <span class="chip">PWA instalable</span><span class="chip">Mobile-first desde 360 px</span>
+      <span class="chip">Todo el Perú · UBIGEO del INEI</span><span class="chip g">Matching en ambos sentidos</span>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Tres roles. Recalcar que el matching funciona en los dos sentidos: ofertas para el estudiante y candidatos para la organización.</p>
+    <p>La organización solo publica si el admin la verificó: evita ofertas falsas.</p>
+  </aside>
+</section>
+
+<!-- ======================= 4 · OBJETIVOS ======================= -->
+<section class="slide" data-title="Objetivos medibles">
+  <div class="eyebrow r">Objetivos</div>
+  <h2 class="r">Cinco objetivos medibles. Cinco cumplidos.</h2>
+  <div class="body">
+    <table class="t r">
+      <thead><tr><th>#</th><th>Objetivo</th><th>Meta</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr><td>O1</td><td>Ofertas estructuradas</td><td>No se publica sin horario, modalidad, actividades y perfil</td><td><span class="ok">✓</span> El formulario exige los campos obligatorios</td></tr>
+        <tr><td>O2</td><td>Matching explicable</td><td>Puntaje 0–100, desglose en 4 criterios y 2–3 líneas de explicación</td><td><span class="ok">✓</span> En recomendaciones y en candidatos</td></tr>
+        <tr><td>O3</td><td>Matching de calidad</td><td>Oferta correcta en el top 3 en al menos 8 de 10</td><td><span class="ok">✓</span> <b>10 de 10</b> (y 10 de 10 en primer lugar)</td></tr>
+        <tr><td>O4</td><td>Proceso trazable</td><td>Ticket → rama → PR revisado → deploy</td><td><span class="ok">✓</span> 52 PR y 6 versiones con tag</td></tr>
+        <tr><td>O5</td><td>Costo controlado</td><td>IA de todo el proyecto por debajo de US$ 5</td><td><span class="ok">✓</span> <b>&lt; US$ 0,01</b> medido al activar la IA</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">
+    <p>Los objetivos estaban en docs/vision.md desde el día 1, con su forma de comprobarlos. Leer solo la columna «Resultado».</p>
+    <p>Antes de exponer: actualizar el costo de O5 con el panel de OpenAI.</p>
+  </aside>
+</section>
+
+<!-- ======================= 5 · DEMO ======================= -->
+<section class="slide" data-title="Demo">
+  <div class="eyebrow r">Demo en producción</div>
+  <h2 class="r">Tres flujos de punta a punta</h2>
+  <div class="r" style="margin-top:6px"><span class="urlbig">https://encajamatch.vercel.app</span></div>
+  <div class="body" style="gap:30px">
+    <div class="lane f">
+      <div class="who"><div class="num">E</div>Estudiante</div>
+      <div class="chain">
+        <span class="pill">Perfil y CV</span><span class="arrow"></span><span class="pill">Recomendaciones</span><span class="arrow"></span><span class="pill p">Explicación de la IA</span><span class="arrow"></span><span class="pill">Postular</span><span class="arrow"></span><span class="pill g">Ver el estado</span>
+      </div>
+    </div>
+    <div class="lane f">
+      <div class="who"><div class="num g">O</div>Organización</div>
+      <div class="chain">
+        <span class="pill">Publicar oferta</span><span class="arrow"></span><span class="pill p">Candidatos sugeridos</span><span class="arrow"></span><span class="pill">Postulantes y CV</span><span class="arrow"></span><span class="pill">En revisión</span><span class="arrow"></span><span class="pill g">Aceptar o rechazar</span>
+      </div>
+    </div>
+    <div class="lane f">
+      <div class="who"><div class="num" style="background:#1E1B4B">A</div>Admin</div>
+      <div class="chain">
+        <span class="pill">Verificar organización</span><span class="arrow"></span><span class="pill">Despublicar oferta</span>
+      </div>
+    </div>
+  </div>
+  <p class="small muted r">Cuentas del seed con datos ficticios · sin datos reales de personas</p>
+  <aside class="notes">
+    <p>Cada clic muestra un flujo. Hacer la demo en vivo en este orden: estudiante → organización → admin. Cuentas: ver guion.md.</p>
+    <ul><li>Estudiante: mostrar el puntaje, el desglose y la explicación.</li><li>Organización: candidatos sugeridos y pasar una postulación a «En revisión».</li><li>Admin: verificar una organización.</li></ul>
+    <p>Si falla la red: usar el video de respaldo.</p>
+  </aside>
+</section>
+
+<!-- ======================= 6 · ARQUITECTURA ======================= -->
+<section class="slide" data-title="Arquitectura">
+  <div class="eyebrow r">Arquitectura</div>
+  <h2 class="r">Poco código, y la seguridad en la base de datos</h2>
+  <div class="body" style="flex-direction:row;align-items:center;gap:40px">
+    <svg viewBox="0 0 1060 520" style="width:1020px;flex:none" aria-label="Diagrama de arquitectura">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338CA"/></marker>
+        <marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
+      </defs>
+      <!-- enlaces -->
+      <path id="a1" class="link fadeS" style="--dd:.6s" d="M250,225 C340,225 330,110 410,110" marker-end="url(#ah)"/>
+      <path id="a2" class="link fadeS" style="--dd:.8s" d="M250,295 C340,295 330,400 410,400" marker-end="url(#ah)"/>
+      <path id="a3" class="link fadeS" style="--dd:1s" d="M545,340 L545,190" marker-end="url(#ah)"/>
+      <path id="a4" class="link g fadeS" style="--dd:1.2s" d="M680,400 L800,400" marker-end="url(#ahg)"/>
+      <text class="lbl fadeS" style="--dd:.6s" x="250" y="118" text-anchor="end">CRUD directo</text>
+      <text class="lbl fadeS" style="--dd:.6s" x="250" y="140" text-anchor="end">protegido por RLS</text>
+      <text class="lbl fadeS" style="--dd:.8s" x="320" y="412" text-anchor="end">IA · con el JWT</text>
+      <text class="lbl fadeS" style="--dd:.8s" x="320" y="434" text-anchor="end">del usuario</text>
+      <text class="lbl fadeS" style="--dd:1s" x="558" y="270">service role</text>
+      <text class="lbl fadeS" style="--dd:1.2s" x="740" y="385" text-anchor="middle">solo ia.py</text>
+      <!-- paquetes que viajan -->
+      <circle r="7" fill="#059669" opacity="0"><animateMotion dur="2.4s" begin="1s" repeatCount="indefinite"><mpath href="#a1"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.4s" begin="1s" repeatCount="indefinite"/></circle>
+      <circle r="7" fill="#059669" opacity="0"><animateMotion dur="2.4s" begin="1.5s" repeatCount="indefinite"><mpath href="#a2"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="2.4s" begin="1.5s" repeatCount="indefinite"/></circle>
+      <circle r="7" fill="#4338CA" opacity="0"><animateMotion dur="1.8s" begin="2s" repeatCount="indefinite"><mpath href="#a3"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.8s" begin="2s" repeatCount="indefinite"/></circle>
+      <circle r="7" fill="#4338CA" opacity="0"><animateMotion dur="1.6s" begin="2.3s" repeatCount="indefinite"><mpath href="#a4"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.1;.85;1" dur="1.6s" begin="2.3s" repeatCount="indefinite"/></circle>
+      <!-- nodos -->
+      <g class="pop" style="--dd:.2s">
+        <rect x="10" y="165" width="240" height="190" rx="20" fill="#4338CA"/>
+        <text x="130" y="215" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">Navegador · PWA</text>
+        <text x="130" y="250" text-anchor="middle" fill="#E0E7FF" font-size="18">Next.js 16 · App Router</text>
+        <text x="130" y="276" text-anchor="middle" fill="#E0E7FF" font-size="18">Tailwind · shadcn/ui</text>
+        <rect x="70" y="298" width="120" height="34" rx="17" fill="rgba(255,255,255,.18)"/>
+        <text x="130" y="321" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">▲ Vercel</text>
+      </g>
+      <g class="pop" style="--dd:.35s">
+        <rect x="410" y="20" width="270" height="170" rx="20" fill="#fff" stroke="#E2E8F0" stroke-width="2"/>
+        <rect x="410" y="20" width="270" height="8" rx="4" fill="#059669"/>
+        <text x="545" y="72" text-anchor="middle" fill="#0F172A" font-size="24" font-weight="800">Supabase</text>
+        <text x="545" y="106" text-anchor="middle" fill="#475569" font-size="18">Auth · Postgres + RLS</text>
+        <text x="545" y="134" text-anchor="middle" fill="#475569" font-size="18">Storage (CV) · pgvector</text>
+        <text x="545" y="162" text-anchor="middle" fill="#475569" font-size="18">triggers y pgTAP</text>
+      </g>
+      <g class="pop" style="--dd:.5s">
+        <rect x="410" y="340" width="270" height="170" rx="20" fill="#fff" stroke="#E2E8F0" stroke-width="2"/>
+        <rect x="410" y="340" width="270" height="8" rx="4" fill="#4338CA"/>
+        <text x="545" y="392" text-anchor="middle" fill="#0F172A" font-size="24" font-weight="800">API Flask</text>
+        <text x="545" y="426" text-anchor="middle" fill="#475569" font-size="18">valida el JWT</text>
+        <text x="545" y="454" text-anchor="middle" fill="#475569" font-size="18">matching.py · ia.py</text>
+        <text x="545" y="484" text-anchor="middle" fill="#4338CA" font-size="16" font-weight="700">▲ Vercel</text>
+      </g>
+      <g class="pop" style="--dd:.65s">
+        <rect x="800" y="340" width="250" height="170" rx="20" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="2"/>
+        <text x="925" y="392" text-anchor="middle" fill="#065F46" font-size="24" font-weight="800">OpenAI</text>
+        <text x="925" y="426" text-anchor="middle" fill="#047857" font-size="17">text-embedding-3-small</text>
+        <text x="925" y="454" text-anchor="middle" fill="#047857" font-size="17">gpt-4o-mini</text>
+      </g>
+    </svg>
+    <div style="display:grid;gap:16px">
+      <div class="card r" style="padding:18px 22px"><div class="tag">D1</div><p style="color:#1E293B">El CRUD va directo a Supabase. Flask solo hace la IA.</p></div>
+      <div class="card r" style="padding:18px 22px"><div class="tag">D2</div><p style="color:#1E293B">Web y API en un solo proyecto de Vercel.</p></div>
+      <div class="card r" style="padding:18px 22px"><div class="tag">D5</div><p style="color:#1E293B">Postgres calcula la similitud; las reglas son funciones puras en Python.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>El navegador habla directo con Supabase para el CRUD: la seguridad está en la base (RLS), no en un backend intermedio. Menos código.</p>
+    <p>Flask solo existe para la IA: valida el JWT del usuario y es el único que tiene la clave de OpenAI y la service role.</p>
+    <p>Las 14 decisiones están en docs/arquitectura.md, cada una con su alternativa descartada.</p>
+  </aside>
+</section>
+
+<!-- ======================= 7 · MATCHING ======================= -->
+<section class="slide" data-title="Matching en 3 capas">
+  <div class="eyebrow r">Cómo funciona la IA</div>
+  <h2 class="r">Matching en 3 capas: la IA no decide sola</h2>
+  <div class="body" style="gap:34px">
+    <div class="chain r" style="justify-content:center">
+      <div style="display:grid;gap:10px"><span class="pill">Perfil + CV</span><span class="pill">Oferta</span></div>
+      <span class="arrow" style="--i:1"></span>
+      <span class="pill g" style="text-align:center;line-height:1.25">Embeddings<br><small style="font-weight:500">vectores de significado</small></span>
+      <span class="arrow" style="--i:2"></span>
+      <span class="pill" style="text-align:center;line-height:1.25">Similitud<br><small style="font-weight:500;color:#475569">pgvector</small></span>
+      <span class="arrow" style="--i:3"></span>
+      <span class="pill p" style="text-align:center;line-height:1.25">1 · Filtros duros<br><small style="font-weight:500">lo que no puede encajar</small></span>
+      <span class="arrow" style="--i:4"></span>
+      <span class="pill p" style="text-align:center;line-height:1.25">2 · Puntaje<br><small style="font-weight:500">0 a 100 con desglose</small></span>
+      <span class="arrow" style="--i:5"></span>
+      <span class="pill p" style="text-align:center;line-height:1.25">3 · Explicación<br><small style="font-weight:500">LLM, solo el top 5</small></span>
+    </div>
+    <div class="g2" style="grid-template-columns:1.05fr 1fr">
+      <div class="card r">
+        <h3>Puntaje = suma ponderada</h3>
+        <div style="display:grid;gap:14px;margin-top:14px">
+          <div class="bar"><span>Similitud</span><div class="track"><i class="g" style="--w:100%;--i:0"></i></div><b>50 %</b></div>
+          <div class="bar"><span>Obligatorias</span><div class="track"><i style="--w:40%;--i:1"></i></div><b>20 %</b></div>
+          <div class="bar"><span>Horario</span><div class="track"><i style="--w:30%;--i:2"></i></div><b>15 %</b></div>
+          <div class="bar"><span>Cercanía</span><div class="track"><i style="--w:30%;--i:3"></i></div><b>15 %</b></div>
+        </div>
+        <p class="small" style="margin-top:14px">Filtros duros: tipo, modalidad, horario en común, horas, ciclo, carrera y departamento.</p>
+      </div>
+      <div class="card tint r">
+        <div class="tag">Ejemplo de explicación</div>
+        <p style="color:#1E293B;font-size:21px;margin-top:10px;font-style:italic">«Las habilidades de Python y SQL coinciden con las que pide la oferta. Los horarios coinciden el lunes y el miércoles por la tarde, y la modalidad es remota.»</p>
+        <div class="chips" style="margin-top:16px"><span class="chip g">Solo datos del match</span><span class="chip">Nunca el CV ni el nombre</span><span class="chip w">Prohibido inventar</span></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Capa 1: reglas duras que descartan lo imposible. Capa 2: puntaje transparente, la mitad es similitud semántica y la otra mitad reglas. Capa 3: el LLM solo redacta el porqué.</p>
+    <p>El ejemplo es ilustrativo del formato. Los pesos están en api/config.py y un test verifica que suman 1.</p>
+  </aside>
+</section>
+
+<!-- ======================= 8 · MEDICIÓN ======================= -->
+<section class="slide" data-title="Medición del matching">
+  <div class="eyebrow r">Medición · EM-32</div>
+  <h2 class="r">¿La IA aporta? Lo medimos</h2>
+  <p class="lead r">10 estudiantes con su oferta correcta y <b>trampas semánticas</b>: ofertas iguales en carrera, horario y habilidades, pero de otro tema.</p>
+  <div class="body" style="flex-direction:row;gap:30px;align-items:center">
+    <div class="card r" style="flex:1.35">
+      <div style="display:grid;gap:22px">
+        <div>
+          <div class="tag" style="margin-bottom:10px">Línea base, sin IA real</div>
+          <div class="bar"><span>Top 3</span><div class="track"><i class="g" style="--w:100%;--i:0"></i></div><b>10/10</b></div>
+          <div class="bar" style="margin-top:8px"><span>1.er lugar</span><div class="track"><i class="w" style="--w:80%;--i:1"></i></div><b>8/10</b></div>
+        </div>
+        <div>
+          <div class="tag" style="margin-bottom:10px">IA real, sin calibrar</div>
+          <div class="bar"><span>Top 3</span><div class="track"><i class="g" style="--w:100%;--i:2"></i></div><b>10/10</b></div>
+          <div class="bar" style="margin-top:8px"><span>1.er lugar</span><div class="track"><i class="w" style="--w:90%;--i:3"></i></div><b>9/10</b></div>
+        </div>
+        <div>
+          <div class="tag" style="margin-bottom:10px;color:var(--primary)">IA real, calibrada (0,35–0,85)</div>
+          <div class="bar"><span>Top 3</span><div class="track"><i class="g" style="--w:100%;--i:4"></i></div><b>10/10</b></div>
+          <div class="bar" style="margin-top:8px"><span>1.er lugar</span><div class="track"><i style="--w:100%;--i:5"></i></div><b>10/10</b></div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;display:grid;gap:20px;align-content:center">
+      <div class="card accent-g r">
+        <div class="tag">Trampas, con IA real</div>
+        <div class="bar" style="grid-template-columns:1fr 70px;margin-top:12px"><span>Correcta</span><b class="hl-g">95</b></div>
+        <div class="bar" style="grid-template-columns:1fr 70px"><span>«Soporte técnico e inventario»</span><b style="color:#B45309">87</b></div>
+        <div class="bar" style="grid-template-columns:1fr 70px;margin-top:10px"><span>Correcta</span><b class="hl-g">96</b></div>
+        <div class="bar" style="grid-template-columns:1fr 70px"><span>«Pantallas para app de bodega»</span><b style="color:#B45309">83</b></div>
+      </div>
+      <div class="callout i r" style="font-size:21px">Meta O3: <b>8 de 10</b> en el top 3. Resultado: <b class="hl">10 de 10</b>, y primeras en las 10.</div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>La línea base sin IA ya acertaba el top 3, por eso agregamos trampas: ofertas que pasan todos los filtros pero son de otro tema. Sin IA real empatan; con IA real se separan.</p>
+    <p>Sin calibrar, los puntajes se saturaban en 100. Calibramos el rango de similitud con datos reales (0,35–0,85). El script es api/evaluar.py y el set está en api/tests/evaluacion.json.</p>
+  </aside>
+</section>
+
+<!-- ======================= 9 · COSTO ======================= -->
+<section class="slide" data-title="Costo de la IA">
+  <div class="eyebrow r">Costo controlado</div>
+  <h2 class="r">IA de calidad por céntimos</h2>
+  <div class="body" style="flex-direction:row;gap:44px;align-items:center">
+    <div class="r" style="flex:none;text-align:center;width:470px">
+      <div class="card" style="padding:40px 30px">
+        <div class="tag">Medido al activar la IA real</div>
+        <div style="font-size:104px;font-weight:900;letter-spacing:-.04em;color:var(--match);line-height:1.1;margin:10px 0">&lt; $0,01</div>
+        <div class="muted" style="font-size:22px">Meta del proyecto: <b style="color:var(--ink)">menos de US$ 5</b></div>
+      </div>
+    </div>
+    <div class="g2" style="flex:1;gap:18px">
+      <div class="card r" style="padding:22px 24px"><h3>Una sola vez</h3><p>Cada explicación se genera una vez por par y se guarda.</p></div>
+      <div class="card r" style="padding:22px 24px"><h3>Solo el top 5</h3><p>Los demás resultados no llaman al LLM.</p></div>
+      <div class="card r" style="padding:22px 24px"><h3>Tests sin costo</h3><p><code>IA_MODO=fake</code>: sin red ni gasto en CI.</p></div>
+      <div class="card r" style="padding:22px 24px"><h3>Topes por clave</h3><p>US$ 3 en producción y US$ 2 en desarrollo, sin recarga.</p></div>
+      <div class="card r" style="padding:22px 24px"><h3>Modelos pequeños</h3><p><code>text-embedding-3-small</code> y <code>gpt-4o-mini</code>.</p></div>
+      <div class="card r" style="padding:22px 24px"><h3>Límite de espera</h3><p>10 s para la explicación; si falla, la página sigue.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Al activar la IA real (EM-32) el gasto era de menos de un centavo de dólar: 11 explicaciones costaron US$ 0,0013. ACTUALIZAR con el panel de OpenAI antes de exponer.</p>
+    <p>El resto del stack corre en planes gratuitos.</p>
+  </aside>
+</section>
+
+<!-- ======================= 10 · PRIVACIDAD ======================= -->
+<section class="slide" data-title="Privacidad y seguridad">
+  <div class="eyebrow r">Privacidad y seguridad · Ley 29733</div>
+  <h2 class="r">Privacidad por diseño</h2>
+  <div class="body">
+    <div class="g4">
+      <div class="card accent r"><h3>Consentimiento</h3><p>Textos versionados en el repo. Ser visible como candidato es opcional y viene desmarcado.</p></div>
+      <div class="card accent r"><h3>RLS en todas las tablas</h3><p>Políticas en la misma migración y probadas con pgTAP.</p></div>
+      <div class="card accent r"><h3>Secretos solo en la API</h3><p>La service role y la clave de OpenAI nunca llegan al navegador.</p></div>
+      <div class="card accent r"><h3>CV protegido</h3><p>URL firmada que caduca en 60 s, solo si el estudiante postuló.</p></div>
+      <div class="card accent-g r"><h3>Datos mínimos a la IA</h3><p>El LLM no ve el CV, el nombre ni el contacto.</p></div>
+      <div class="card accent-g r"><h3>Lo que no pedimos</h3><p>DNI descartado: no se puede verificar y no sirve para el matching.</p></div>
+      <div class="card accent-g r"><h3>Reglas en la BD</h3><p>Un trigger solo deja avanzar: enviada → en revisión → aceptada o rechazada.</p></div>
+      <div class="card accent-g r"><h3>Admin solo por SQL</h3><p>Nadie puede registrarse como admin.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>La seguridad vive en la base de datos: aunque alguien salte la web, la RLS y los triggers lo frenan.</p>
+    <p>El DNI se descartó como decisión de alcance (C-10): no aporta al matching y es un dato personal más que proteger.</p>
+  </aside>
+</section>
+
+<!-- ======================= 11 · SECCIÓN REQUISITOS ======================= -->
+<section class="slide dark" data-title="Requisitos del proyecto">
+  <div class="eyebrow r">Parte 2</div>
+  <h2 class="r" style="font-size:72px">Requisitos del proyecto final</h2>
+  <div class="body">
+    <div class="g3" style="gap:20px">
+      <div class="row r" style="gap:18px"><div class="num">1</div><div style="font-size:26px;font-weight:700">Harness: <code>AGENTS.md</code></div></div>
+      <div class="row r" style="gap:18px"><div class="num">2</div><div style="font-size:26px;font-weight:700">Specs, Tasks y Log</div></div>
+      <div class="row r" style="gap:18px"><div class="num">3</div><div style="font-size:26px;font-weight:700">Commits por unidad de trabajo</div></div>
+      <div class="row r" style="gap:18px"><div class="num g">4</div><div style="font-size:26px;font-weight:700">Tests automatizados</div></div>
+      <div class="row r" style="gap:18px"><div class="num g">5</div><div style="font-size:26px;font-weight:700">Extensión propia</div></div>
+      <div class="row r" style="gap:18px"><div class="num g">6</div><div style="font-size:26px;font-weight:700">Declaración de uso de IA</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Pasamos a cómo trabajamos: cada requisito con su evidencia en el repo.</p></aside>
+</section>
+
+<!-- ======================= 12 · HARNESS ======================= -->
+<section class="slide" data-title="1 · Harness: AGENTS.md">
+  <div class="eyebrow r">Requisito 1 · Harness</div>
+  <h2 class="r">AGENTS.md: las reglas que siguen los agentes</h2>
+  <div class="body" style="flex-direction:row;gap:40px;align-items:center">
+    <div class="win r" style="width:640px;flex:none">
+      <div class="bar-top"><i></i><i></i><i></i><span>AGENTS.md</span></div>
+<pre><span class="h"># AGENTS.md</span>
+<span class="h">## Proyecto</span>      <span class="c">visión · arquitectura · backlog</span>
+<span class="h">## Stack</span>         <span class="c">web/ · api/ · supabase/</span>
+<span class="h">## Cómo trabajar un ticket</span>
+  <span class="k">1.</span> lee su sección: <span class="s">ese es todo el alcance</span>
+  <span class="k">2.</span> ¿contrato o migración? <span class="s">detente y avisa</span>
+  <span class="k">3.</span> cada criterio, un test
+<span class="h">## Reglas</span>          <span class="c">dominio · BD · secretos · 360 px</span>
+<span class="h">## Pruebas E2E</span>    <span class="c">móvil + escritorio</span>
+<span class="h">## Comandos</span>
+<span class="h">## Commits y PR</span>   <span class="c">tipo(EM-n): …</span></pre>
+    </div>
+    <div style="display:grid;gap:18px;flex:1">
+      <div class="card r" style="padding:20px 24px"><h3>Un ticket, un alcance</h3><p>El agente recibe la clave <code>EM-n</code> y su sección del backlog. Lo que no puede decidir lo devuelve a una persona.</p></div>
+      <div class="card r" style="padding:20px 24px"><h3>Se carga solo</h3><p><code>CLAUDE.md</code> importa <code>AGENTS.md</code>, y <code>web/AGENTS.md</code> agrega las reglas de Next.js 16.</p></div>
+      <div class="card accent-g r" style="padding:20px 24px"><h3>Memoria que evoluciona</h3><p>«Si el agente comete el mismo error dos veces, se agrega una regla.» Ejemplo: <code>&lt;Activity&gt;</code>, <code>useId()</code> y <code>Suspense</code> de Next 16.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Nuestro harness es AGENTS.md más la documentación de docs/ como fuente de verdad. No usamos Objective-Driven Development: el ciclo lo define AGENTS.md.</p>
+    <p>Ejemplo real: los agentes escribían código de versiones anteriores de Next.js; cuando un error se repitió, lo convertimos en regla (PR #21).</p>
+  </aside>
+</section>
+
+<!-- ======================= 13 · SPECS TASKS LOG ======================= -->
+<section class="slide" data-title="2 · Specs, Tasks y Log">
+  <div class="eyebrow r">Requisito 2 · Specs, Tasks y Log</div>
+  <h2 class="r">Cada ticket recorre el mismo ciclo</h2>
+  <div class="body" style="flex-direction:row;gap:30px;align-items:center">
+    <svg viewBox="0 0 900 540" style="width:860px;flex:none" aria-label="Ciclo de un ticket">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338CA"/></marker>
+      <marker id="ah2g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker></defs>
+      <path id="c1" class="link fadeS" style="--dd:.5s" d="M560,62 Q700,70 738,160" marker-end="url(#ah2)"/>
+      <path id="c2" class="link fadeS" style="--dd:.7s" d="M760,250 Q770,380 705,424" marker-end="url(#ah2)"/>
+      <path id="c3" class="link fadeS" style="--dd:.9s" d="M540,468 L368,468" marker-end="url(#ah2)"/>
+      <path id="c4" class="link fadeS" style="--dd:1.1s" d="M200,424 Q130,360 140,258" marker-end="url(#ah2)"/>
+      <path id="c5" class="link g fadeS" style="--dd:1.3s" d="M150,164 Q190,70 330,62" marker-end="url(#ah2g)"/>
+      <text class="lbl fadeS" style="--dd:1.3s;fill:#047857" x="120" y="92">cambio de alcance</text>
+      <circle r="8" fill="#059669" opacity="0"><animateMotion dur="7s" begin="1.4s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" path="M560,62 Q700,70 738,160 L760,250 Q770,380 705,424 L540,468 L368,468 L200,424 Q130,360 140,258 L150,164 Q190,70 330,62 L560,62"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.04;.96;1" dur="7s" begin="1.4s" repeatCount="indefinite"/></circle>
+      <g class="pop" style="--dd:.15s"><rect x="335" y="18" width="225" height="88" rx="18" fill="#4338CA"/><text x="447" y="56" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">Spec</text><text x="447" y="84" text-anchor="middle" fill="#E0E7FF" font-size="16">backlog.md · criterios</text></g>
+      <g class="pop" style="--dd:.3s"><rect x="650" y="164" width="225" height="88" rx="18" fill="#fff" stroke="#C7D2FE" stroke-width="2"/><text x="762" y="202" text-anchor="middle" fill="#0F172A" font-size="24" font-weight="800">Tasks</text><text x="762" y="230" text-anchor="middle" fill="#475569" font-size="16">«Cómo hacerlo»</text></g>
+      <g class="pop" style="--dd:.45s"><rect x="540" y="424" width="250" height="88" rx="18" fill="#fff" stroke="#C7D2FE" stroke-width="2"/><text x="665" y="462" text-anchor="middle" fill="#0F172A" font-size="22" font-weight="800">Implementación</text><text x="665" y="490" text-anchor="middle" fill="#475569" font-size="16">agente + AGENTS.md</text></g>
+      <g class="pop" style="--dd:.6s"><rect x="140" y="424" width="228" height="88" rx="18" fill="#fff" stroke="#C7D2FE" stroke-width="2"/><text x="254" y="462" text-anchor="middle" fill="#0F172A" font-size="22" font-weight="800">Verificación</text><text x="254" y="490" text-anchor="middle" fill="#475569" font-size="16">tests + CI</text></g>
+      <g class="pop" style="--dd:.75s"><rect x="30" y="168" width="225" height="88" rx="18" fill="#059669"/><text x="142" y="206" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">Log</text><text x="142" y="234" text-anchor="middle" fill="#D1FAE5" font-size="16">PR · cambios de alcance</text></g>
+      <text x="455" y="270" text-anchor="middle" fill="#0F172A" font-size="40" font-weight="900" class="fadeS" style="--dd:.9s">Un ticket</text>
+      <text x="455" y="304" text-anchor="middle" fill="#475569" font-size="19" class="fadeS" style="--dd:1s">EM-n · una rama · un PR</text>
+    </svg>
+    <div style="display:grid;gap:14px;flex:1">
+      <div class="card r" style="padding:18px 22px"><div class="tag">Spec</div><p style="color:#1E293B"><code>docs/backlog.md</code>: objetivo, historia, incluye / no incluye y criterios.</p></div>
+      <div class="card r" style="padding:18px 22px"><div class="tag">Tasks</div><p style="color:#1E293B">«Cómo hacerlo»: pasos numerados con los archivos que toca.</p></div>
+      <div class="card accent-g r" style="padding:18px 22px"><div class="tag">Log</div><p style="color:#1E293B">Cada PR: criterios ✅/❌ y «Uso de IA». <code>cambios-de-alcance.md</code>: qué cambió, por qué y en qué PR.</p></div>
+      <div class="chips r"><span class="chip">33 tickets · 6 épicas</span><span class="chip g">17 cambios de alcance</span><span class="chip">Jira: copia sincronizada</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>La especificación y las tareas de cada ticket están en docs/backlog.md, que es la fuente de verdad: los agentes la leen. Jira es una copia sincronizada (un script compara los dos y deja 0 diferencias).</p>
+    <p>El log está en cada PR, con su plantilla, y en docs/cambios-de-alcance.md: 17 cambios anotados con su motivo y su PR.</p>
+  </aside>
+</section>
+
+<!-- ======================= 14 · COMMITS ======================= -->
+<section class="slide" data-title="3 · Commits por unidad de trabajo">
+  <div class="eyebrow r">Requisito 3 · Commits</div>
+  <h2 class="r">Un commit por unidad de trabajo</h2>
+  <div class="body" style="flex-direction:row;gap:36px;align-items:center">
+    <svg viewBox="0 0 820 380" style="width:780px;flex:none" aria-label="Git Flow">
+      <g font-size="18" font-weight="800">
+        <text x="10" y="46" fill="#B45309">hotfix</text><text x="10" y="126" fill="#4338CA">main</text>
+        <text x="10" y="226" fill="#059669">develop</text><text x="10" y="326" fill="#64748B">feature</text>
+      </g>
+      <path class="draw" style="--dd:.1s" pathLength="1" stroke="#4338CA" stroke-width="6" d="M110,120 L800,120"/>
+      <path class="draw" style="--dd:.4s" pathLength="1" stroke="#059669" stroke-width="6" d="M140,120 C165,120 165,220 190,220 L800,220"/>
+      <path class="draw" style="--dd:.8s" pathLength="1" stroke="#94A3B8" stroke-width="5" d="M230,220 C255,220 255,320 280,320 L330,320 C355,320 355,220 380,220"/>
+      <path class="draw" style="--dd:1.3s" pathLength="1" stroke="#059669" stroke-width="5" d="M470,220 C495,220 495,120 520,120"/>
+      <path class="draw" style="--dd:1.7s" pathLength="1" stroke="#B45309" stroke-width="5" d="M520,120 C545,120 545,40 570,40 L680,40 C705,40 705,120 730,120"/>
+      <path class="draw" style="--dd:2.2s" pathLength="1" stroke="#4338CA" stroke-width="5" d="M730,120 C755,120 755,220 780,220"/>
+      <circle class="pop" style="--dd:.3s" cx="140" cy="120" r="11" fill="#fff" stroke="#4338CA" stroke-width="5"/>
+      <circle class="pop" style="--dd:1.0s" cx="300" cy="320" r="11" fill="#fff" stroke="#94A3B8" stroke-width="5"/>
+      <circle class="pop" style="--dd:1.2s" cx="380" cy="220" r="11" fill="#fff" stroke="#059669" stroke-width="5"/>
+      <circle class="pop" style="--dd:1.5s" cx="520" cy="120" r="13" fill="#4338CA"/>
+      <circle class="pop" style="--dd:1.9s" cx="600" cy="40" r="11" fill="#fff" stroke="#B45309" stroke-width="5"/>
+      <circle class="pop" style="--dd:2.0s" cx="650" cy="40" r="11" fill="#fff" stroke="#B45309" stroke-width="5"/>
+      <circle class="pop" style="--dd:2.1s" cx="730" cy="120" r="13" fill="#4338CA"/>
+      <circle class="pop" style="--dd:2.4s" cx="780" cy="220" r="11" fill="#fff" stroke="#059669" stroke-width="5"/>
+      <g font-size="15" font-weight="700" fill="#334155">
+        <text class="fadeS" style="--dd:1.0s" x="300" y="356" text-anchor="middle">feat(EM-13)</text>
+        <text class="fadeS" style="--dd:1.2s" x="392" y="256" text-anchor="start">squash</text>
+        <text class="fadeS" style="--dd:1.5s" x="532" y="152" text-anchor="start" fill="#4338CA">v1.0.0</text>
+        <text class="fadeS" style="--dd:1.9s" x="600" y="20" text-anchor="middle">fix</text>
+        <text class="fadeS" style="--dd:2.0s" x="650" y="20" text-anchor="middle">test</text>
+        <text class="fadeS" style="--dd:2.1s" x="718" y="152" text-anchor="end" fill="#4338CA">v1.1.2</text>
+        <text class="fadeS" style="--dd:2.4s" x="780" y="256" text-anchor="middle">sync</text>
+      </g>
+    </svg>
+    <div style="display:grid;gap:18px;flex:1">
+      <div class="win r" style="font-size:14.5px">
+        <div class="bar-top"><i></i><i></i><i></i><span>git log --first-parent develop</span></div>
+<pre><span class="k">feat</span>(EM-32): activar la IA real y medir el matching <span class="c">(#47)</span>
+<span class="k">feat</span>(EM-21): vista de candidatos sugeridos <span class="c">(#37)</span>
+<span class="k">feat</span>(EM-23): gestionar postulaciones <span class="c">(#34)</span>
+<span class="s">fix</span>(EM-9): el nombre y los apellidos solo aceptan letras <span class="c">(#29)</span>
+<span class="h">docs</span>(EM-34): ticket de perfil completo y DNI descartado <span class="c">(#27)</span></pre>
+      </div>
+      <div class="g3" style="gap:14px">
+        <div class="card kpi r" style="padding:18px"><div class="v" data-count="50">50</div><div class="k">commits en develop</div></div>
+        <div class="card kpi r" style="padding:18px"><div class="v" data-count="52">52</div><div class="k">pull requests</div></div>
+        <div class="card kpi r" style="padding:18px"><div class="v g" data-count="6">6</div><div class="k">versiones con tag</div></div>
+      </div>
+      <p class="small muted r">Una rama por ticket · features con squash · release y hotfix con merge commit (fix, test y docs separados).</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Cada ticket es una rama feature/EM-n desde develop y entra con squash: un commit por ticket con el formato tipo(EM-n) y el número de PR.</p>
+    <p>Los hotfix salen de main y entran con merge commit, así se conservan separados el fix, el test y la documentación. Es una regla escrita en docs/flujo-de-trabajo.md.</p>
+  </aside>
+</section>
+
+<!-- ======================= 15 · TESTS ======================= -->
+<section class="slide" data-title="4 · Tests automatizados">
+  <div class="eyebrow r">Requisito 4 · Tests</div>
+  <h2 class="r">Cada PR pasa por el CI antes del merge</h2>
+  <div class="body" style="gap:34px">
+    <div class="chain r" style="justify-content:center">
+      <span class="pill">Contrato OpenAPI</span><span class="arrow" style="--i:0"></span>
+      <span class="pill">Lint + tipos</span><span class="arrow" style="--i:1"></span>
+      <span class="pill">pytest</span><span class="arrow" style="--i:2"></span>
+      <span class="pill">pgTAP · RLS</span><span class="arrow" style="--i:3"></span>
+      <span class="pill p">Playwright · móvil + escritorio</span><span class="arrow" style="--i:4"></span>
+      <span class="pill g">✓ Merge permitido</span>
+    </div>
+    <div class="g4">
+      <div class="card kpi r"><div class="v" data-count="49">49</div><div class="k">tests de la API (pytest)</div></div>
+      <div class="card kpi r"><div class="v" data-count="2">2</div><div class="k">suites de la BD (pgTAP)</div></div>
+      <div class="card kpi r"><div class="v" data-count="109">109</div><div class="k">tests E2E en 21 archivos</div></div>
+      <div class="card kpi r"><div class="v g">×2</div><div class="k">360 px y 1280 px</div></div>
+    </div>
+    <div class="g3">
+      <div class="card r" style="padding:20px 24px"><h3>Un criterio = un test</h3><p>El nombre del test copia el criterio de aceptación.</p></div>
+      <div class="card r" style="padding:20px 24px"><h3>Sin red ni costo</h3><p>Flask simulado con el contrato y OpenAI con <code>IA_MODO=fake</code>.</p></div>
+      <div class="card accent-g r" style="padding:20px 24px"><h3>Atraparon errores reales</h3><p>EM-32 con la IA real y una regresión de caché en EM-39.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Mostrar una ejecución verde en GitHub Actions. El CI levanta Supabase desde cero con migraciones y seed en cada PR.</p>
+    <p>Las pruebas E2E corren dos veces: en un móvil de 360 px y en escritorio.</p>
+  </aside>
+</section>
+
+<!-- ======================= 16 · EXTENSIÓN ======================= -->
+<section class="slide" data-title="5 · Extensión propia">
+  <div class="eyebrow r">Requisito 5 · Extensión propia</div>
+  <h2 class="r">Agente revisor de PR</h2>
+  <p class="lead r">Revisa cada PR contra su ticket y las reglas del repo, para que nada se desvíe.</p>
+  <div class="body" style="gap:26px">
+    <svg viewBox="0 0 1400 330" style="width:100%" aria-label="Flujo del agente revisor">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338CA"/></marker>
+      <marker id="ah3g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
+      <marker id="ah3w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs>
+      <path id="r1" class="link fadeS" style="--dd:.5s" d="M210,120 L300,120" marker-end="url(#ah3)"/>
+      <path id="r2" class="link fadeS" style="--dd:.7s" d="M600,120 L690,120" marker-end="url(#ah3)"/>
+      <path id="r3" class="link fadeS" style="--dd:.9s" d="M960,120 L1035,120" marker-end="url(#ah3)"/>
+      <path class="link g fadeS" style="--dd:1.1s" d="M1200,92 C1240,60 1250,50 1275,50" marker-end="url(#ah3g)"/>
+      <path class="link fadeS" style="--dd:1.2s;stroke:#B45309" d="M1120,182 C1120,280 1000,282 880,282" marker-end="url(#ah3w)"/>
+      <path class="link soft fadeS" style="--dd:1.3s" d="M640,282 C300,282 120,270 120,170" marker-end="url(#ah3)"/>
+      <text class="lbl fadeS" style="--dd:1.1s;fill:#047857" x="1290" y="112">aprueba</text>
+      <text class="lbl fadeS" style="--dd:1.2s;fill:#B45309" x="1135" y="250">pide cambios</text>
+      <text class="lbl fadeS" style="--dd:1.3s" x="330" y="268">nuevo commit</text>
+      <circle r="8" fill="#059669" opacity="0"><animateMotion dur="3.2s" begin="1.4s" repeatCount="indefinite" path="M210,120 L300,120 L600,120 L690,120 L960,120 L1035,120"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="3.2s" begin="1.4s" repeatCount="indefinite"/></circle>
+      <g class="pop" style="--dd:.15s"><rect x="30" y="80" width="180" height="80" rx="18" fill="#fff" stroke="#E2E8F0" stroke-width="2"/><text x="120" y="128" text-anchor="middle" font-size="22" font-weight="800" fill="#0F172A">PR abierto</text></g>
+      <g class="pop" style="--dd:.3s"><rect x="300" y="60" width="300" height="120" rx="20" fill="#4338CA"/><text x="450" y="108" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">Agente revisor</text><text x="450" y="140" text-anchor="middle" font-size="16" fill="#E0E7FF">subagente · solo lectura + gh</text></g>
+      <g class="pop" style="--dd:.45s"><rect x="690" y="80" width="270" height="80" rx="18" fill="#fff" stroke="#E2E8F0" stroke-width="2"/><text x="825" y="117" text-anchor="middle" font-size="21" font-weight="800" fill="#0F172A">Comentario en el PR</text><text x="825" y="143" text-anchor="middle" font-size="16" fill="#475569">✅/❌ por criterio</text></g>
+      <g class="pop" style="--dd:.6s"><polygon points="1035,120 1120,58 1205,120 1120,182" fill="#1E1B4B"/><text x="1120" y="116" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">El LT</text><text x="1120" y="140" text-anchor="middle" font-size="16" fill="#C7D2FE">decide</text></g>
+      <g class="pop" style="--dd:.75s"><rect x="1275" y="22" width="115" height="58" rx="16" fill="#059669"/><text x="1332" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">Merge</text></g>
+      <g class="pop" style="--dd:.9s"><rect x="640" y="252" width="240" height="60" rx="16" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2"/><text x="760" y="289" text-anchor="middle" font-size="19" font-weight="800" fill="#92400E">El autor corrige</text></g>
+    </svg>
+    <div class="g4" style="gap:18px">
+      <div class="card accent r" style="padding:18px 22px"><h3>Ticket</h3><p>Alcance, «No incluye» y criterios del backlog.</p></div>
+      <div class="card accent r" style="padding:18px 22px"><h3>CI y tests</h3><p>Que el CI esté en verde y cada criterio tenga su test.</p></div>
+      <div class="card accent r" style="padding:18px 22px"><h3>Reglas del proyecto</h3><p><code>AGENTS.md</code>, contrato, migraciones y secretos.</p></div>
+      <div class="card accent-g r" style="padding:18px 22px"><h3>Decide una persona</h3><p>El agente recomienda; el LT aprueba y hace merge.</p></div>
+    </div>
+    <p class="small muted r">El LT también usa la skill <code>nuevo-requisito</code>, fuera de este repo: valida si un pedido ya está cubierto y lo registra en el backlog, en los cambios de alcance y en Jira.</p>
+  </div>
+  <aside class="notes">
+    <p>El agente lee primero el ticket, mira el CI y los tests, y comprueba que el cambio no se salga del alcance ni rompa reglas del proyecto. Deja un comentario con ✅/❌ por criterio.</p>
+    <p>Decisión de diseño: el agente no aprueba ni hace merge. Es un subagente de solo lectura, así no puede modificar el código que revisa. La decisión final es humana.</p>
+    <p>Mencionar nuevo-requisito: una skill personal del LT, fuera del repo, para gestionar el alcance.</p>
+  </aside>
+</section>
+
+<!-- ======================= 17 · USO DE IA ======================= -->
+<section class="slide" data-title="6 · Declaración de uso de IA">
+  <div class="eyebrow r">Requisito 6 · Uso de IA</div>
+  <h2 class="r">Dónde usamos IA, y quién decide</h2>
+  <div class="body">
+    <div class="g3">
+      <div class="card accent-g r">
+        <div class="tag">En el producto</div><h3>OpenAI</h3>
+        <ul>
+          <li><code>text-embedding-3-small</code>: vectores del perfil, el CV y la oferta</li>
+          <li><code>gpt-4o-mini</code>: explicación de 2–3 oraciones</li>
+          <li>Solo desde <code>api/ia.py</code></li>
+          <li>El LLM recibe solo datos del match</li>
+        </ul>
+      </div>
+      <div class="card accent r">
+        <div class="tag">En el desarrollo</div><h3>Claude Code</h3>
+        <ul>
+          <li>Agente en la terminal, guiado por <code>AGENTS.md</code></li>
+          <li>Un ticket a la vez, con su sección del backlog</li>
+          <li>Revisión de PR asistida por IA</li>
+          <li>«Si no lo puedes explicar, no se sube»</li>
+        </ul>
+      </div>
+      <div class="card accent r" style="border-top-color:#1E1B4B">
+        <div class="tag">Control y trazabilidad</div><h3>Personas al mando</h3>
+        <ul>
+          <li>Sección «Uso de IA» en cada PR: qué generó, qué corregimos, qué decidimos</li>
+          <li>El merge lo aprueba el LT</li>
+          <li>Nunca secretos ni datos reales en un prompt</li>
+          <li>Declarado en el README</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Dos usos distintos: la IA dentro del producto (OpenAI) y la IA para construirlo (Claude Code). En los dos, una persona decide al final.</p>
+    <p>La sección «Uso de IA» de cada PR es la evidencia: qué generó la IA, qué corregimos y qué decidimos nosotros.</p>
+  </aside>
+</section>
+
+<!-- ======================= 18 · IA VS NOSOTROS ======================= -->
+<section class="slide" data-title="Lo que hizo la IA y lo que corregimos">
+  <div class="eyebrow r">Aprendizajes</div>
+  <h2 class="r">Lo que hizo la IA, y lo que corregimos</h2>
+  <div class="body">
+    <table class="t r">
+      <thead><tr><th>Caso</th><th>Qué pasó</th><th>Cómo lo detectamos</th><th>Qué decidimos</th></tr></thead>
+      <tbody>
+        <tr><td>EM-32</td><td>Con la IA real, el LLM juntaba las oraciones en un párrafo y se descartaban todas las explicaciones</td><td>Al medir con IA real; con la IA falsa no aparecía</td><td>Validar por oraciones y agregar un test</td></tr>
+        <tr><td>EM-38</td><td>Las fechas se calculaban en UTC: una oferta podía cerrarse un día antes en Lima</td><td>Revisión de punta a punta con Playwright</td><td>Fecha de Lima en la BD y trigger de transiciones</td></tr>
+        <tr><td>EM-39</td><td>El menú pestañeaba al ir a «Ofertas»</td><td>Medido cuadro por cuadro: 19 cuadros sin menú</td><td>0 cuadros, en desarrollo y en producción</td></tr>
+        <tr><td>Next.js 16</td><td>Los agentes escribían código de versiones anteriores</td><td>Errores de build y estado conservado por <code>&lt;Activity&gt;</code></td><td>Reglas nuevas en <code>AGENTS.md</code></td></tr>
+        <tr><td>C-10 · DNI</td><td>Se propuso guardar el DNI en el perfil</td><td>Análisis de alcance y de la Ley 29733</td><td>Descartado: no verificable y sin uso en el matching</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">
+    <p>Este es el corazón del curso: la IA acelera, pero las pruebas y la revisión humana encuentran lo que la IA no ve. Elegir 2 o 3 casos según el tiempo.</p>
+  </aside>
+</section>
+
+<!-- ======================= 19 · PROCESO ======================= -->
+<section class="slide" data-title="Proceso y versiones">
+  <div class="eyebrow r">Proceso</div>
+  <h2 class="r">3 sprints, 6 versiones en producción</h2>
+  <div class="body">
+    <div class="tl r">
+      <div class="line"><i></i></div>
+      <div class="pt" style="left:4%"><div class="d">30 nov</div><div class="v">inicio</div><div class="dot"></div><div class="x">Fundación: esquema, contrato y base web</div></div>
+      <div class="pt" style="left:22%"><div class="d">4 dic</div><div class="v">v0.1.0</div><div class="dot"></div><div class="x">Cierre del Sprint 1</div></div>
+      <div class="pt" style="left:42%"><div class="d">9 dic</div><div class="v">v1.0.0</div><div class="dot"></div><div class="x">Matching con IA real · demo</div></div>
+      <div class="pt g" style="left:58%"><div class="d">9 dic</div><div class="v">v1.0.1</div><div class="dot"></div><div class="x">Sesión en páginas públicas</div></div>
+      <div class="pt g" style="left:72%"><div class="d">10 dic</div><div class="v">v1.1.0–1</div><div class="dot"></div><div class="x">Landing nueva y correcciones</div></div>
+      <div class="pt g" style="left:88%"><div class="d">10 dic</div><div class="v">v1.1.2</div><div class="dot"></div><div class="x">Navegación sin pestañeo</div></div>
+      <div class="sp" style="left:0;width:31%;background:#EEF2FF;color:#3730A3">Sprint 1 · Fundación</div>
+      <div class="sp" style="left:32%;width:18%;background:#E0E7FF;color:#3730A3">Sprint 2 · Matching</div>
+      <div class="sp" style="left:51%;width:49%;background:#ECFDF5;color:#047857">Sprint 3 · Mejoras en producción (hotfix + tag)</div>
+    </div>
+    <div class="g3">
+      <div class="card r" style="padding:20px 24px"><h3>Git Flow</h3><p><code>main</code> = producción, <code>develop</code> = integración, una rama por ticket.</p></div>
+      <div class="card r" style="padding:20px 24px"><h3>Alcance trazable</h3><p>17 cambios anotados con su motivo y su PR. Jira sincronizado con el backlog.</p></div>
+      <div class="card r" style="padding:20px 24px"><h3>Definición de Hecho</h3><p>Criterios verificados a 360 y 1280 px, CI en verde y revisión del LT.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p>Sprints de una semana. Al probar v1.0.0 en producción salieron mejoras: cada una fue un ticket nuevo (EM-36 a EM-39), entró como hotfix y quedó con su tag.</p>
+  </aside>
+</section>
+
+<!-- ======================= 20 · CIFRAS ======================= -->
+<section class="slide" data-title="En cifras">
+  <div class="eyebrow r">En cifras</div>
+  <h2 class="r">EncajaMatch en números</h2>
+  <div class="body">
+    <div class="g4">
+      <div class="card kpi r"><div class="v" data-count="3">3</div><div class="k">sprints</div></div>
+      <div class="card kpi r"><div class="v" data-count="33">33</div><div class="k">tickets en 6 épicas</div></div>
+      <div class="card kpi r"><div class="v" data-count="52">52</div><div class="k">pull requests</div></div>
+      <div class="card kpi r"><div class="v" data-count="6">6</div><div class="k">versiones en producción</div></div>
+      <div class="card kpi r"><div class="v" data-count="17">17</div><div class="k">cambios de alcance registrados</div></div>
+      <div class="card kpi r"><div class="v" data-count="109">109</div><div class="k">tests E2E × 2 dispositivos</div></div>
+      <div class="card kpi r"><div class="v g">10/10</div><div class="k">oferta correcta en el top 3</div></div>
+      <div class="card kpi r"><div class="v g">&lt;$0,01</div><div class="k">costo de IA medido</div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Diapositiva de resumen. Leer 3 o 4 cifras, no todas.</p></aside>
+</section>
+
+<!-- ======================= 21 · LECCIONES ======================= -->
+<section class="slide" data-title="Lecciones aprendidas">
+  <div class="eyebrow r">Lecciones</div>
+  <h2 class="r">Lo que nos llevamos</h2>
+  <div class="body">
+    <div class="g2">
+      <div class="card r row" style="align-items:flex-start;gap:20px"><div class="num">1</div><div><h3>Tickets pequeños + reglas explícitas = agentes predecibles</h3><p>Con un alcance acotado y <code>AGENTS.md</code>, la IA se desvía poco.</p></div></div>
+      <div class="card r row" style="align-items:flex-start;gap:20px"><div class="num">2</div><div><h3>Medir antes de afirmar</h3><p>Calibramos el matching con un set de evaluación y medimos el pestañeo cuadro por cuadro.</p></div></div>
+      <div class="card r row" style="align-items:flex-start;gap:20px"><div class="num g">3</div><div><h3>La IA falsa no prueba todo</h3><p>Los tests rápidos usan IA simulada, pero hay que probar también con la real.</p></div></div>
+      <div class="card r row" style="align-items:flex-start;gap:20px"><div class="num g">4</div><div><h3>La IA recomienda, las personas deciden</h3><p>En el producto decide la organización; en el código, el LT aprueba cada merge.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Cerrar con aprendizajes. Ideal que cada integrante diga uno.</p></aside>
+</section>
+
+<!-- ======================= 22 · LÍMITES ======================= -->
+<section class="slide" data-title="Límites y siguientes pasos">
+  <div class="eyebrow r">Honestidad técnica</div>
+  <h2 class="r">Límites y siguientes pasos</h2>
+  <div class="body">
+    <div class="g2">
+      <div class="card r">
+        <div class="tag">Fuera del MVP, a propósito</div>
+        <ul style="margin-top:12px">
+          <li>Chat, videollamadas y entrevistas</li>
+          <li>Notificaciones push</li>
+          <li>Varias personas por organización</li>
+          <li>Login con Google y recuperación de contraseña</li>
+          <li>OCR de CV escaneados (solo PDF con texto)</li>
+        </ul>
+      </div>
+      <div class="card accent-g r">
+        <div class="tag">Si el proyecto creciera</div>
+        <ul style="margin-top:12px">
+          <li>Avisar al estudiante cuando cambia el estado</li>
+          <li>Índice vectorial (HNSW) con más de 10 000 ofertas</li>
+          <li>Separar la base de producción de la de demo</li>
+          <li>Renovar la clave de OpenAI antes de que venza</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><p>Mostrar que los límites fueron decisiones, no olvidos: están en docs/vision.md desde el inicio.</p></aside>
+</section>
+
+<!-- ======================= 23 · CIERRE ======================= -->
+<section class="slide dark cover no-foot" data-title="Gracias">
+  <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:26px">
+    <div class="r" style="--i:0"><svg class="iso float" style="width:150px;height:150px" viewBox="0 0 48 48" aria-hidden="true">
+      <rect class="a" x="4" y="4" width="26" height="26" rx="7"/>
+      <rect class="b" x="18" y="18" width="26" height="26" rx="7"/>
+      <rect class="c" x="18" y="18" width="12" height="12" rx="2.5"/>
+    </svg></div>
+    <h1 class="r" style="--i:1;font-size:96px">¡Gracias!</h1>
+    <p class="lead r" style="--i:2;font-size:32px">¿Preguntas?</p>
+    <div class="urlbig r" style="--i:3">encajamatch.vercel.app</div>
+    <p class="r" style="--i:4;color:#A5B4FC;font-size:20px">Encaja<b style="color:#fff">Match</b> · Grupo 11 · Desarrollo de Software con IA</p>
+  </div>
+  <aside class="notes"><p>Abrir preguntas. Respuestas cortas para las probables en guion.md.</p></aside>
+</section>
+
+</main>
+
+<nav class="nav" aria-label="Navegación">
+  <button id="bPrev" title="Anterior (←)">‹</button>
+  <button id="bIdx" title="Índice (O)">☰</button>
+  <button id="bNotes" title="Notas (N)">✎</button>
+  <button id="bFull" title="Pantalla completa (F)">⛶</button>
+  <button id="bNext" title="Siguiente (→)">›</button>
+</nav>
+<div class="hint" id="hint"><kbd>→</kbd><kbd>espacio</kbd> avanzar · <kbd>←</kbd> retroceder · <kbd>F</kbd> pantalla completa · <kbd>N</kbd> notas · <kbd>O</kbd> índice</div>
+<div class="panel-notes" id="notes"><header><b id="nTitle"></b><span class="timer" id="timer">00:00</span></header><div class="txt" id="nBody"></div></div>
+<div class="panel-index" id="index"><h4>Índice · clic para ir</h4><ol id="idxList"></ol></div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...document.querySelectorAll('.slide')];
+  const total = slides.length;
+  const $ = id => document.getElementById(id);
+  const ISO = '<svg viewBox="0 0 48 48"><rect x="4" y="4" width="26" height="26" rx="7" fill="#4338CA"/><rect x="18" y="18" width="26" height="26" rx="7" fill="#059669"/><rect x="18" y="18" width="12" height="12" rx="2.5" fill="#1E1B4B"/></svg>';
+  let cur = -1, t0 = null;
+
+  const fit = () => stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900));
+  addEventListener('resize', fit); fit();
+
+  slides.forEach((s, k) => {
+    s.querySelectorAll('.r').forEach((el, i) => { if (!el.style.getPropertyValue('--i')) el.style.setProperty('--i', i); });
+    if (!s.classList.contains('no-foot')) {
+      const f = document.createElement('div');
+      f.className = 'foot';
+      f.innerHTML = `<span class="brand-mini">${ISO}<b>Encaja<span>Match</span></b>&nbsp;· Grupo 11</span><span>${k + 1} / ${total}</span>`;
+      s.appendChild(f);
+    }
+    const li = document.createElement('li');
+    li.innerHTML = `<button data-k="${k}"><span>${String(k + 1).padStart(2, '0')}</span>${s.dataset.title || ''}</button>`;
+    $('idxList').appendChild(li);
+  });
+
+  function counters(s) {
+    s.querySelectorAll('[data-count]').forEach(el => {
+      const to = parseFloat(el.dataset.count), start = performance.now(), dur = 1300;
+      const step = t => {
+        const p = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(to * e).toLocaleString('es-PE');
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function go(n, back = false) {
+    n = Math.max(0, Math.min(total - 1, n));
+    if (n === cur) return;
+    if (slides[cur]) slides[cur].classList.remove('is-active');
+    cur = n;
+    const s = slides[cur];
+    s.querySelectorAll('.f').forEach(f => f.classList.toggle('on', back));
+    void s.offsetWidth;
+    s.classList.add('is-active');
+    counters(s);
+    s.querySelectorAll('svg').forEach(v => { try { v.setCurrentTime(0); } catch (e) {} });
+    history.replaceState(null, '', '#' + (cur + 1));
+    $('progress').style.width = ((cur + 1) / total * 100) + '%';
+    $('nTitle').textContent = `${cur + 1} / ${total} · ${s.dataset.title || ''}`;
+    const notes = s.querySelector('aside.notes');
+    $('nBody').innerHTML = notes ? notes.innerHTML : '<p>(sin notas)</p>';
+    document.querySelectorAll('#idxList button').forEach(b => b.classList.toggle('cur', +b.dataset.k === cur));
+  }
+  function next() {
+    const f = slides[cur].querySelector('.f:not(.on)');
+    if (f) { f.classList.add('on'); return; }
+    go(cur + 1);
+  }
+  function prev() {
+    const on = [...slides[cur].querySelectorAll('.f.on')];
+    if (on.length) { on[on.length - 1].classList.remove('on'); return; }
+    if (cur > 0) go(cur - 1, true);
+  }
+  const toggle = (id, force) => $(id).classList.toggle('show', force);
+  const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+
+  function startTimer() {
+    if (t0) return;
+    t0 = Date.now();
+    setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $('timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }, 1000);
+  }
+
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); startTimer(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(total - 1);
+    else if (k === 'f' || k === 'F') full();
+    else if (k === 'n' || k === 'N') toggle('notes');
+    else if (k === 'o' || k === 'O') toggle('index');
+    else if (k === 'Escape') { toggle('index', false); toggle('notes', false); }
+    $('hint').classList.add('hide');
+  });
+  $('bNext').onclick = () => { startTimer(); next(); };
+  $('bPrev').onclick = prev;
+  $('bIdx').onclick = () => toggle('index');
+  $('bNotes').onclick = () => toggle('notes');
+  $('bFull').onclick = full;
+  $('idxList').onclick = e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.k); toggle('index', false); } };
+
+  let tx = null;
+  addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (tx === null) return;
+    const dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+  });
+
+  setTimeout(() => $('hint').classList.add('hide'), 5000);
+  const start = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(start) ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
